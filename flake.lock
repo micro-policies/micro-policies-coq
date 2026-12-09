@@ -1,0 +1,64 @@
+{
+  "nodes": {
+    "coq-utils": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1569200321,
+        "narHash": "sha256-1utudsxpwnrS3wL7Jt0tSiNhhYfFz0EnA1tpPl/dS0M=",
+        "owner": "arthuraa",
+        "repo": "coq-utils",
+        "rev": "ce97408b510125c3146d3300ee637b16f37b9379",
+        "type": "github"
+      },
+      "original": {
+        "owner": "arthuraa",
+        "repo": "coq-utils",
+        "rev": "ce97408b510125c3146d3300ee637b16f37b9379",
+        "type": "github"
+      }
+    },
+    "extructures": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1566427594,
+        "narHash": "sha256-mDM8FYUQ/mOqfnaaAGoCGzz2n4PyK/UU63JW36Zxd+A=",
+        "owner": "arthuraa",
+        "repo": "extructures",
+        "rev": "c8de095a9e62ed35cc24d063e7530241ce7047a0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "arthuraa",
+        "ref": "v0.2.0",
+        "repo": "extructures",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1620055814,
+        "narHash": "sha256-8LEHoYSJiL901bTMVatq+rf8y7QtWuZhwwpKE2fyaRY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "1db42b7fe3878f3f5f7a4f2dc210772fd080e205",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-20.03",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "coq-utils": "coq-utils",
+        "extructures": "extructures",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
