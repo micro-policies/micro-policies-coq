@@ -36,11 +36,11 @@ Context {mt : machine_types}
 
 Context `{syscall_regs mt} `{addrs : @memory_syscall_addrs mt}.
 
-Local Notation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
-Local Notation sstepf :=
+Local Abbreviation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
+Local Abbreviation sstepf :=
   (@stepf _ ops (Sym.sym_memory_safety mt) (@Sym.memsafe_syscalls _ ops _ addrs)).
-Local Notation astate := (Abstract.state mt).
-Local Notation astepf := (AbstractE.step ops _ addrs).
+Local Abbreviation astate := (Abstract.state mt).
+Local Abbreviation astepf := (AbstractE.step ops _ addrs).
 
 Definition meminj := {fmap name -> name * mword mt (* base *)}.
 
@@ -84,7 +84,7 @@ Proof. by []. Qed.
 Lemma leZ_max (w : mword mt) : w < 2 ^ word_size mt.
 Proof. exact: (valP (w : ordinal _)). Qed.
 
-Notation inbounds base size w :=
+Abbreviation inbounds base size w :=
   (base <= w < base + size).
 
 Section memory_injections.
@@ -1013,8 +1013,8 @@ have [/andP [lbbi ubbi]|] := boolP (inbounds _ _ _).
 by move=> _; apply: get_bi'.
 Qed.
 
-Hint Constructors refine_val refine_val.
-Hint Resolve get_mem_memv.
+Hint Constructors refine_val refine_val : core.
+Hint Resolve get_mem_memv : core.
 
 Lemma refine_pc_inv mi col apcb apci pc :
   refine_val mi (Abstract.VPtr (apcb, apci)) pc (PTR col) ->

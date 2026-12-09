@@ -249,7 +249,7 @@ Inductive restricted_exec (P : A -> Prop) : A -> A -> Prop :=
 | re_step (x y z : A) : P x -> R x y ->
                         restricted_exec P y z ->
                         restricted_exec P x z.
-Hint Constructors restricted_exec.
+Hint Constructors restricted_exec : core.
 
 Lemma restricted_exec_fst P (x y : A) :
   restricted_exec P x y -> P x.
@@ -264,7 +264,7 @@ Lemma restricted_exec_trans P (x y z : A) :
   restricted_exec P y z ->
   restricted_exec P x z.
 Proof. induction 1; eauto. Qed.
-Hint Resolve restricted_exec_trans.
+Hint Resolve restricted_exec_trans : core.
 
 Inductive exec_until (P Q : A -> Prop) x y : Prop :=
 | eu_intro (z : A) : restricted_exec P x z -> Q y -> R z y -> exec_until P Q x y.
@@ -292,7 +292,7 @@ Proof.
 Qed.
 
 Definition exec := restricted_exec (fun _ => True).
-Hint Unfold exec.
+Hint Unfold exec : core.
 
 Lemma exec_one x y : R x y -> exec x y.
 Proof. intros H. eapply re_step; eauto. Qed.
@@ -319,7 +319,7 @@ Inductive interm : seq A -> A -> A -> Prop :=
                     R x y ->
                     interm xs y z ->
                     interm (x :: xs) x z.
-Hint Constructors interm.
+Hint Constructors interm : core.
 
 Inductive interm_reverse : seq A -> A -> A -> Prop :=
   | intermrev_single : forall (x y : A), R x y -> interm_reverse [:: x;y] x y
@@ -327,7 +327,7 @@ Inductive interm_reverse : seq A -> A -> A -> Prop :=
                       R y z ->
                       interm_reverse xs x y ->
                       interm_reverse (xs ++ [:: z]) x z.
-Hint Constructors interm_reverse.
+Hint Constructors interm_reverse : core.
 
 Inductive intermr : seq A -> A -> A -> Prop :=
   | intermr_refl : forall x, intermr [:: x] x x
@@ -335,7 +335,7 @@ Inductive intermr : seq A -> A -> A -> Prop :=
                     R x y ->
                     intermr xs y z ->
                     intermr (x :: xs) x z.
-Hint Constructors intermr.
+Hint Constructors intermr : core.
 
 Lemma interm_first_step : forall xs (si s s' : A),
                             interm (si :: xs) s s' ->
@@ -437,7 +437,7 @@ Definition run {A} (step: A -> option A) (st : A) := runn step 10000 st.
 Lemma pair2_inj (T : eqType) (S : T -> Type) (x : T) : injective (existT S x).
 Proof.
   move=> y1 y2 H.
-  have [p {H} H] := match H in _ = P
+  have [p {}H] := match H in _ = P
                     return let: existT x' y2' := P in
                            { p : x' = x & y1 = eq_rect x' S y2' x p }
                     with

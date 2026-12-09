@@ -155,7 +155,7 @@ End WithClasses.
    and I expect that to use any of Arthur's results we'll need
    to give this kind of details *)
 
-Notation memory mt := (Symbolic.memory mt sym_sealing).
-Notation registers mt := (Symbolic.registers mt sym_sealing).
+Abbreviation memory mt := (Symbolic.memory mt sym_sealing).
+Abbreviation registers mt := (Symbolic.registers mt sym_sealing).
 
 End Sym.

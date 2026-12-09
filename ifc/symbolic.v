@@ -112,7 +112,7 @@ Global Instance sym_ifc : params := {
   internal_state := (int_ifc : eqType)
 }.
 
-Local Notation state := (@Symbolic.state mt sym_ifc).
+Local Abbreviation state := (@Symbolic.state mt sym_ifc).
 
 Implicit Types st : state.
 
@@ -164,15 +164,15 @@ Definition trace n st :=
   let st' := iter n (fun st' => odflt st' (stepf ifc_syscalls st')) st in
   drop (size (outputs (internal st))) (outputs (internal st')).
 
-Local Notation step  := (@Symbolic.step mt mops sym_ifc ifc_syscalls).
-Local Notation ratom := (atom (mword mt) (tag_type ifc_tags R)).
-Local Notation matom := (atom (mword mt) (tag_type ifc_tags M)).
+Local Abbreviation step  := (@Symbolic.step mt mops sym_ifc ifc_syscalls).
+Local Abbreviation ratom := (atom (mword mt) (tag_type ifc_tags R)).
+Local Abbreviation matom := (atom (mword mt) (tag_type ifc_tags M)).
 
-Hint Unfold stepf.
-Hint Unfold next_state_pc.
-Hint Unfold next_state_reg.
-Hint Unfold next_state_reg_and_pc.
-Hint Unfold next_state.
+Hint Unfold stepf : core.
+Hint Unfold next_state_pc : core.
+Hint Unfold next_state_reg : core.
+Hint Unfold next_state_reg_and_pc : core.
+Hint Unfold next_state : core.
 
 Ltac step_event_cat :=
   simpl in *; repeat autounfold;

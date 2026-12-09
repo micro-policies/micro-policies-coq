@@ -170,8 +170,8 @@ Definition cache_lookup (cache : rules)
   do! rv <- getm cache masked_mv;
   Some (copy mv rv (ct mask)).
 
-Local Notation memory := {fmap mword mt -> atom}.
-Local Notation registers := {fmap reg mt -> atom}.
+Local Abbreviation memory := {fmap mword mt -> atom}.
+Local Abbreviation registers := {fmap reg mt -> atom}.
 
 Record state := State {
   mem   : memory;
@@ -401,8 +401,8 @@ End ConcreteSection.
 
 End WithClasses.
 
-Notation memory mt := {fmap mword mt -> atom (mword mt) (mword mt)}.
-Notation registers mt := {fmap reg mt -> atom (mword mt) (mword mt)}.
+Abbreviation memory mt := {fmap mword mt -> atom (mword mt) (mword mt)}.
+Abbreviation registers mt := {fmap reg mt -> atom (mword mt) (mword mt)}.
 
 End Concrete.
 

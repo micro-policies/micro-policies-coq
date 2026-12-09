@@ -82,8 +82,8 @@ rewrite (_ : names (VSealed w k) = names w `|` (names k `|` fset0))%fset //.
 by rewrite namesT fsetU0 fset0U namesnE.
 Qed.
 
-Local Notation memory := {fmap mword mt -> value}.
-Local Notation registers := {fmap reg mt -> value}.
+Local Abbreviation memory := {fmap mword mt -> value}.
+Local Abbreviation registers := {fmap reg mt -> value}.
 
 Open Scope word_scope.
 
@@ -341,8 +341,8 @@ Program Definition abstract_initial_state
 
 End WithClasses.
 
-Notation memory mt := {fmap mword mt -> @value mt}.
-Notation registers mt := {fmap reg mt -> @value mt}.
+Abbreviation memory mt := {fmap mword mt -> @value mt}.
+Abbreviation registers mt := {fmap reg mt -> @value mt}.
 
 End Abs.
 

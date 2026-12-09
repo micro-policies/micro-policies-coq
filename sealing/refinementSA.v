@@ -58,10 +58,10 @@ Section WithFixedKeyMap.
    corresponding symbolic key *)
 Variable km : {fmap name -> Sym.key}.
 
-Local Notation smemory := {fmap mword mt -> Sym.sym_sealing}.
-Local Notation sregisters := {fmap reg mt -> Sym.sym_sealing}.
-Local Notation astate := (@Abs.state mt).
-Local Notation sstate := (@Symbolic.state mt Sym.sym_sealing).
+Local Abbreviation smemory := {fmap mword mt -> Sym.sym_sealing}.
+Local Abbreviation sregisters := {fmap reg mt -> Sym.sym_sealing}.
+Local Abbreviation astate := (@Abs.state mt).
+Local Abbreviation sstate := (@Symbolic.state mt Sym.sym_sealing).
 
 Definition refine_key (ak : name) (sk : Sym.key) : Prop :=
   getm km ak = Some sk.
@@ -226,9 +226,9 @@ apply/namesmP; exists r; first by rewrite mem_domm ea.
 by rewrite ea names_Some Abs.names_valueE in_fsetU in_fset1 eqxx orbT.
 Qed.
 
-Hint Resolve keymap_weaken_ok.
-Hint Resolve refine_mem_weaken.
-Hint Resolve refine_reg_weaken.
+Hint Resolve keymap_weaken_ok : core.
+Hint Resolve refine_mem_weaken : core.
+Hint Resolve refine_reg_weaken : core.
 
 Ltac solve_refine_state :=
   match goal with

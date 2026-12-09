@@ -286,8 +286,8 @@ Hypothesis mi_preserved_by_equiv :
     Conc.reg_equiv reg reg' ->
     refinement_common.monitor_invariant_statement mi mem' reg' cache int.
 
-Hint Resolve mvec_in_monitor_preserved_by_equiv.
-Hint Resolve wf_entry_points_preserved_by_equiv.
+Hint Resolve mvec_in_monitor_preserved_by_equiv : core.
+Hint Resolve wf_entry_points_preserved_by_equiv : core.
 
 Lemma backwards_simulation_attacker_aux sst cst cst' :
   refine_state_no_inv sst cst ->

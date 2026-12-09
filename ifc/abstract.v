@@ -21,8 +21,8 @@ Variable mops : machine_ops mt.
 Context {sregs : syscall_regs mt}.
 Context {addrs : ifc_addrs mt}.
 
-Local Notation word := (mword mt).
-Local Notation atom := (atom word L).
+Local Abbreviation word := (mword mt).
+Local Abbreviation atom := (atom word L).
 
 Record state := State {
   mem        : {fmap mword mt -> instr mt + atom};

@@ -23,17 +23,17 @@ Variable mops : machine_ops mt.
 Context {sregs : syscall_regs mt}.
 Context {addrs : ifc_addrs mt}.
 
-Local Notation word := (mword mt).
-Local Notation d_atom := (atom word L).
+Local Abbreviation word := (mword mt).
+Local Abbreviation d_atom := (atom word L).
 
-Local Notation sstate := (@Symbolic.state mt (sym_ifc L mt)).
-Local Notation sstep :=
+Local Abbreviation sstate := (@Symbolic.state mt (sym_ifc L mt)).
+Local Abbreviation sstep :=
   (@stepf _ _ _ (@ifc_syscalls L mt mops sregs addrs)).
-Local Notation strace :=
+Local Abbreviation strace :=
   (@symbolic.trace _ _ _ sregs addrs).
-Local Notation astate := (ifc.abstract.state L mt).
-Local Notation astep := (@step L mt mops sregs addrs).
-Local Notation atrace :=
+Local Abbreviation astate := (ifc.abstract.state L mt).
+Local Abbreviation astep := (@step L mt mops sregs addrs).
+Local Abbreviation atrace :=
   (@abstract.trace _ _ _ sregs addrs).
 Implicit Types (sst : sstate) (ast : astate).
 
@@ -73,10 +73,10 @@ move=> ptr; rewrite mapmE /=.
 by case: (Symbolic.mem sst ptr) => [[v [|rl]]|] //=.
 Qed.
 
-Hint Unfold Symbolic.next_state_pc.
-Hint Unfold Symbolic.next_state_reg.
-Hint Unfold Symbolic.next_state_reg_and_pc.
-Hint Unfold Symbolic.next_state.
+Hint Unfold Symbolic.next_state_pc : core.
+Hint Unfold Symbolic.next_state_reg : core.
+Hint Unfold Symbolic.next_state_reg_and_pc : core.
+Hint Unfold Symbolic.next_state : core.
 
 Lemma simulation sst sst' ast :
   refine_state sst ast ->

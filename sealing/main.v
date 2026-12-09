@@ -421,10 +421,7 @@ Proof.
    - by rewrite leq_max leqnn.
    - by rewrite leq_max IH //= orbT. }
  apply/negP => CONTRA.
- move: (MAX _ CONTRA).
- rewrite /addn /addn_rec.
- move/leP => LE.
- lia.
+ by move: (MAX _ CONTRA); rewrite add1n ltnn.
 Qed.
 
 (* Minor: Why do FMaps.get and FMaps.set take their arguments in
@@ -539,7 +536,7 @@ Inductive refine_state (ast : Abs.state mt) (cst : Concrete.state mt) : Prop :=
                refinement_common.refine_state monitor_invariant Sym.sealing_syscalls sst cst ->
                @refinementSA.refine_state mt sk_defs m ast sst ->
                refine_state ast cst.
-Hint Constructors refine_state.
+Hint Constructors refine_state : core.
 
 Lemma backwards_refinement_as ast sst sst' m :
   @refinementSA.refine_state mt sk_defs m ast sst ->

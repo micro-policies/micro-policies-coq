@@ -174,7 +174,7 @@ Lemma filter_domains (f : S -> bool) m m' :
   domm (filterm (fun _ v => f v) m') :> {fset T}.
 Proof.
 move => SAME E; apply/eq_fset=> k; rewrite !mem_domm; do! rewrite filtermE /=.
-case GET: (getm m k) (E k) => [v|] {E} E;
+case GET: (getm m k) (E k) => [v|] {}E;
 case GET': (getm m' k) E => [v'|] E //=.
 by rewrite E; case: (f v').
 Qed.

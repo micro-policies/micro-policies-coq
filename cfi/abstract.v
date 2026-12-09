@@ -22,12 +22,12 @@ Context {opss : machine_ops_spec ops}.
 
 Open Scope word_scope.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 Local Notation "x .+1" := (x + 1).
 
-Local Notation imemory := {fmap word -> word}.
-Local Notation dmemory := {fmap word -> word}.
-Local Notation registers := {fmap reg mt -> word}.
+Local Abbreviation imemory := {fmap word -> word}.
+Local Abbreviation dmemory := {fmap word -> word}.
+Local Abbreviation registers := {fmap reg mt -> word}.
 
 Record state := State {
   imem : imemory;
@@ -265,7 +265,7 @@ Proof.
       assert (CONT' := step_a_violation IN2).
       rewrite CONT' in CONT.
       apply all_attacker_red in ALLATTACKER.
-      move => /IHtl {IHtl} IHtl; eapply IHtl; eauto.
+      move => /IHtl {}IHtl; eapply IHtl; eauto.
 Qed.
 
 Lemma stuck_trace s s' xs s'' :
@@ -394,9 +394,9 @@ Qed.
 
 End WithClasses.
 
-Notation imemory mt := {fmap mword mt -> mword mt}.
-Notation dmemory mt := {fmap mword mt -> mword mt}.
-Notation registers mt := {fmap reg mt -> mword mt}.
+Abbreviation imemory mt := {fmap mword mt -> mword mt}.
+Abbreviation dmemory mt := {fmap mword mt -> mword mt}.
+Abbreviation registers mt := {fmap reg mt -> mword mt}.
 
 End Abs.
 

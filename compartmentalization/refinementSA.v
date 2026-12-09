@@ -26,7 +26,7 @@ Import Abs.Hints.
 Import Sym.EnhancedDo.
 
 (* ssreflect exposes `succn' as a synonym for `S' *)
-Local Notation II := Logic.I.
+Local Abbreviation II := Logic.I.
 
 Context
   (mt           : machine_types)
@@ -35,25 +35,25 @@ Context
   {scr          : syscall_regs mt}
   {cmp_syscalls : compartmentalization_syscall_addrs mt}.
 
-Notation word     := (mword mt).
-Notation pc_tag   := (Sym.pc_tag mt).
-Notation data_tag := (Sym.data_tag mt).
-Notation sym_compartmentalization := (@Sym.sym_compartmentalization mt).
+Abbreviation word     := (mword mt).
+Abbreviation pc_tag   := (Sym.pc_tag mt).
+Abbreviation data_tag := (Sym.data_tag mt).
+Abbreviation sym_compartmentalization := (@Sym.sym_compartmentalization mt).
 
-Notation spcatom := (atom word pc_tag).
-Notation smatom  := (atom word data_tag).
-Notation sratom  := (atom word unit).
-Notation svalue  := (@vala word _).
-Notation slabel  := (@taga word _).
+Abbreviation spcatom := (atom word pc_tag).
+Abbreviation smatom  := (atom word data_tag).
+Abbreviation sratom  := (atom word unit).
+Abbreviation svalue  := (@vala word _).
+Abbreviation slabel  := (@taga word _).
 
-Notation astate    := (@Abs.state mt).
-Notation sstate    := (@Symbolic.state mt sym_compartmentalization).
-Notation AState    := (@Abs.State mt).
-Notation SState    := (@Symbolic.State mt sym_compartmentalization).
-Notation SInternal := (@Sym.Internal mt).
+Abbreviation astate    := (@Abs.state mt).
+Abbreviation sstate    := (@Symbolic.state mt sym_compartmentalization).
+Abbreviation AState    := (@Abs.State mt).
+Abbreviation SState    := (@Symbolic.State mt sym_compartmentalization).
+Abbreviation SInternal := (@Sym.Internal mt).
 
-Notation astep := Abs.step.
-Notation sstep := Sym.step.
+Abbreviation astep := Abs.step.
+Abbreviation sstep := Sym.step.
 
 (* Avoiding some type class resolution problems *)
 
@@ -473,7 +473,7 @@ Proof.
   rewrite /get_compartment_id.
   apply eq_pick => p.
   apply f_equal2 => //.
-  apply eq_imset => {p} p /=.
+  apply eq_imset => {}p /=.
   move: (SAME p).
   case: (Sym.sget sst p) => [l|]; case: (Sym.sget sst' p) => [l'|] //.
   congruence.
@@ -578,7 +578,7 @@ Proof.
   rewrite /Sym.supd /=.
   move=> UPD REF p'.
   case REP: (repm m p _) UPD => [m''|].
-  - generalize (repmE REP p') => {REP} REP [<- _ _ _ _ _ _].
+  - generalize (repmE REP p') => {}REP [<- _ _ _ _ _ _].
     rewrite REP.
     have [->|NE] := (p' =P p); last exact: REF.
     move: {REF} (REF p).
@@ -1151,7 +1151,7 @@ Lemma retag_set_get_compartment_id_disjoint ok retag ps sst sst' c :
 Proof.
   rewrite /Sym.retag_set /Sym.retag_one.
   move=> Hretag /pred0P Hdis.
-  have {Hdis} Hdis: forall p, p \in Abs.address_space c -> p \notin ps.
+  have {}Hdis: forall p, p \in Abs.address_space c -> p \notin ps.
   { move=> p Hin_c.
     apply/negP => Hin_ps.
     move: (Hdis p) => /=.
@@ -1359,7 +1359,7 @@ Proof.
     rewrite disjoint_subset.
     apply/subsetP => ?.
     by rewrite in_set0. }
-  move=> {A Hsubset Hnot0 Hnew} A A' Hsubset Hdis Hnew.
+  move=> {Hsubset Hnot0 Hnew} {}A A' Hsubset Hdis Hnew.
   elim: ps Huniq sst Hretag A A' Hsubset Hdis Hnew
         => [_ sst [<-] {sst'} A A'|
             p ps IH /= /andP [p_notin_ps Huniq] sst Hretag_set A A' /subsetP Hsubset Hdis Hnew].
@@ -1605,7 +1605,7 @@ Proof.
 
   have NIN_sc : forall sc : word, sc \in syscall_addrs -> sc \notin A'.
   { move=> sc sc_is_sc.
-    have {ANGET} ANGET := allP ANGET _ sc_is_sc.
+    have {}ANGET := allP ANGET _ sc_is_sc.
     apply/negP; move=> IN.
     move: ASS => /allP/(_ _ AIN)/orP [UAS | SAS].
     - have IN' : sc \in Aprev by move/subsetP in SUBSET_A'; apply SUBSET_A'.
@@ -2543,7 +2543,7 @@ Proof.
       * unfold updm; rewrite /refine_registers /pointwise in RREGS.
         match goal with |- context[getm AR ?ra] =>
           (* This finds the type class instances *)
-          case: (getm AR ra) (RREGS ra) => {RREGS} RREGS;
+          case: (getm AR ra) (RREGS ra) => {}RREGS;
             [reflexivity | rewrite OLD in RREGS; done]
         end.
     + constructor; simpl;

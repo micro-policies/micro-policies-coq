@@ -27,7 +27,7 @@ Context `{syscall_regs mt}
 
 Open Scope word_scope.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 Local Notation "x .+1" := (addw x onew).
 
 Inductive type :=
@@ -38,12 +38,12 @@ Inductive mem_tag :=
 | TagMemory : name -> type -> mem_tag
 | TagFree.
 
-Local Notation DATA := TypeData.
-Local Notation PTR := TypePointer.
+Local Abbreviation DATA := TypeData.
+Local Abbreviation PTR := TypePointer.
 Notation "M( n , ty )" := (TagMemory n ty) (at level 4).
-Local Notation FREE := TagFree.
-Local Notation matom := (atom word mem_tag).
-Local Notation datom := (atom word type).
+Local Abbreviation FREE := TagFree.
+Local Abbreviation matom := (atom word mem_tag).
+Local Abbreviation datom := (atom word type).
 
 Record block_info := mkBlockInfo {
   block_base : word;
@@ -300,15 +300,15 @@ Definition step := step memsafe_syscalls.
 End WithClasses.
 
 
-Notation memory mt := (Symbolic.memory mt (@sym_memory_safety mt)).
-Notation registers mt := (Symbolic.registers mt (@sym_memory_safety mt)).
+Abbreviation memory mt := (Symbolic.memory mt (@sym_memory_safety mt)).
+Abbreviation registers mt := (Symbolic.registers mt (@sym_memory_safety mt)).
 
 Module Notations.
 
-Notation DATA := TypeData.
-Notation PTR := TypePointer.
+Abbreviation DATA := TypeData.
+Abbreviation PTR := TypePointer.
 Notation "M( n , ty )" := (TagMemory n ty) (at level 4).
-Notation FREE := TagFree.
+Abbreviation FREE := TagFree.
 
 End Notations.
 

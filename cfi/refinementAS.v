@@ -405,6 +405,7 @@ Proof.
   move/(REF _ _): E => [? ?]; congruence.
 Qed.
 
+Create HintDb invariant_db.
 Hint Resolve Sym.itags_preserved_by_step : invariant_db.
 Hint Resolve Sym.entry_point_tags_preserved_by_step : invariant_db.
 Hint Resolve Sym.valid_jmp_tagged_preserved_by_step : invariant_db.

@@ -14,7 +14,7 @@ Section CFI.
 Context (mt : machine_types).
 Context {ops : machine_ops mt}.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 
 Class cfi_machine := {
   state : eqType;

@@ -86,7 +86,7 @@ Definition registers := {fmap reg mt -> value}.
 
 Open Scope word_scope.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 Local Notation "x .+1" := (fst x, snd x + 1).
 
 Record state := State {

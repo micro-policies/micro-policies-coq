@@ -134,22 +134,16 @@ Extract Constant Nat.max       => "Prelude.max".
 Extract Constant Nat.min       => "Prelude.min".
 (* ssrnat *)
 Extract Constant eqn             => "(Prelude.==)".
-Extract Constant addn_rec        => "(Prelude.+)".
 Extract Constant addn            => "(Prelude.+)".
-Extract Constant subn_rec        => "\x y -> Prelude.max (x Prelude.- y) 0".
 Extract Constant subn            => "\x y -> Prelude.max (x Prelude.- y) 0".
 Extract Constant leq             => "(Prelude.<=)".
 Extract Constant maxn            => "Prelude.max".
 Extract Constant minn            => "Prelude.min".
-Extract Constant muln_rec        => "(Prelude.*)".
 Extract Constant muln            => "(Prelude.*)".
-Extract Constant expn_rec        => "(Prelude.^)".
 Extract Constant expn            => "(Prelude.^)".
-Extract Constant fact_rec        => "Prelude.product Prelude.. Prelude.enumFromTo 1".
 Extract Constant factorial       => "Prelude.product Prelude.. Prelude.enumFromTo 1".
 Extract Constant nat_of_bool     => "\b -> (if b then 1 else 0 :: Prelude.Integer)".
 Extract Constant odd             => "Prelude.odd".
-Extract Constant double_rec      => "(2 Prelude.*)".
 Extract Constant double          => "(2 Prelude.*)".
 Extract Constant half            => "(`Prelude.quot` 2)".
 Extract Constant uphalf          => "\x -> (x Prelude.+ 1) `Prelude.quot` 2".

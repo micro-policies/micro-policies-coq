@@ -121,7 +121,7 @@ Inductive refine_state (ast : Abstract.state mt) (cst : Concrete.state mt) : Pro
                refinement_common.refine_state monitor_invariant (@Sym.memsafe_syscalls _ _ _ _) sst cst ->
                refinementAS.refine_state m ast sst ->
                refine_state ast cst.
-Hint Constructors refine_state.
+Hint Constructors refine_state : core.
 
 Hypothesis implementation_correct :
   monitor_code_bwd_correctness monitor_invariant (@Sym.memsafe_syscalls _ _ _ _).

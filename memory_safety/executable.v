@@ -29,9 +29,9 @@ Variable ops : machine_ops mt.
 Variable sr : syscall_regs mt.
 Variable addrs : memory_syscall_addrs mt.
 
-Local Notation state := (state mt).
-Local Notation pointer := (pointer mt : eqType).
-Local Notation value := (value mt).
+Local Abbreviation state := (state mt).
+Local Abbreviation pointer := (pointer mt : eqType).
+Local Abbreviation value := (value mt).
 Open Scope word_scope.
 Local Notation "x .+1" := (fst x, snd x + 1).
 

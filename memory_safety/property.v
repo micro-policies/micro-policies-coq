@@ -50,9 +50,9 @@ Section FixMachine.
 
 Variable m : memory_safety_machine.
 
-Local Notation pT := (pointer m).
-Local Notation rT := (region m).
-Local Notation event := (event pT rT).
+Local Abbreviation pT := (pointer m).
+Local Abbreviation rT := (region m).
+Local Abbreviation event := (event pT rT).
 
 Implicit Type e : event.
 

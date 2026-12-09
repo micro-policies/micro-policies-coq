@@ -26,11 +26,11 @@ Variable ops : machine_ops mt.
 Variable sr : syscall_regs mt.
 Variable addrs : memory_syscall_addrs mt.
 
-Local Notation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
-Local Notation sstepf :=
+Local Abbreviation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
+Local Abbreviation sstepf :=
   (@stepf _ ops (Sym.sym_memory_safety mt) (@Sym.memsafe_syscalls _ ops _ addrs)).
-Local Notation astate := (Abstract.state mt).
-Local Notation astepf := (AbstractE.step ops _ addrs).
+Local Abbreviation astate := (Abstract.state mt).
+Local Abbreviation astepf := (AbstractE.step ops _ addrs).
 
 Lemma noninterference sst1 sst1' sst2 sst2' mi1 mi2 ast m1 m2 pm n :
   stepn sstepf n sst1 = Some sst1' ->

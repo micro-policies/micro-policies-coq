@@ -22,14 +22,14 @@ Variable L : labType.
 Variable mt : machine_types.
 Variable mops : machine_ops mt.
 
-Local Notation word := (mword mt).
-Local Notation atom := (atom word L).
+Local Abbreviation word := (mword mt).
+Local Abbreviation atom := (atom word L).
 Context {sregs : syscall_regs mt}.
 Context {addrs : ifc_addrs mt}.
 
-Local Notation state := (state L mt).
-Local Notation step := (@step L mt mops sregs addrs).
-Local Notation trace := (@trace L mt mops sregs addrs).
+Local Abbreviation state := (state L mt).
+Local Abbreviation step := (@step L mt mops sregs addrs).
+Local Abbreviation trace := (@trace L mt mops sregs addrs).
 
 Implicit Type st : state.
 
@@ -48,12 +48,13 @@ Proof.
 Qed.
 
 Definition indist_stacks high rs (stk1 stk2 : seq (call_frame mt L)) :=
-  nosimpl (if high then
+  if high then
     indist_seq (indist_call_frame rs)
                (reap (fun cf => ~~ (taga (cf_pc cf) ⊑ rs)) stk1)
                (reap (fun cf => ~~ (taga (cf_pc cf) ⊑ rs)) stk2)
   else
-    indist_seq (indist_call_frame rs) stk1 stk2).
+    indist_seq (indist_call_frame rs) stk1 stk2.
+Arguments indist_stacks : simpl never.
 
 Lemma indist_stacks_sym high rs stk1 stk2 :
   indist_stacks high rs stk1 stk2 ->

@@ -24,7 +24,7 @@ Program Definition concrete_int_32_mt : machine_types := {|
   imm_size := 15
 |}.
 
-Local Notation mt := concrete_int_32_mt.
+Local Abbreviation mt := concrete_int_32_mt.
 
 Definition fields_of_op op : seq nat :=
   match op with

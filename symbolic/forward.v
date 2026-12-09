@@ -18,9 +18,9 @@ Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
-Hint Constructors restricted_exec.
-Hint Unfold exec.
-Hint Resolve restricted_exec_trans.
+Hint Constructors restricted_exec : core.
+Hint Unfold exec : core.
+Hint Resolve restricted_exec_trans : core.
 
 Section Refinement.
 
@@ -33,20 +33,20 @@ Context {mt : machine_types}
         {table : Symbolic.syscall_table mt}
         {mcc : monitor_code_fwd_correctness mi table}.
 
-Hint Unfold Symbolic.next_state.
-Hint Unfold Symbolic.next_state_reg_and_pc.
-Hint Unfold Symbolic.next_state_pc.
-Hint Unfold Symbolic.next_state_reg.
+Hint Unfold Symbolic.next_state : core.
+Hint Unfold Symbolic.next_state_reg_and_pc : core.
+Hint Unfold Symbolic.next_state_pc : core.
+Hint Unfold Symbolic.next_state_reg : core.
 
-Hint Resolve monitor_invariant_upd_mem.
-Hint Resolve monitor_invariant_upd_reg.
-Hint Resolve monitor_invariant_store_mvec.
+Hint Resolve monitor_invariant_upd_mem : core.
+Hint Resolve monitor_invariant_upd_reg : core.
+Hint Resolve monitor_invariant_store_mvec : core.
 
-Hint Unfold Concrete.next_state_reg.
-Hint Unfold Concrete.next_state_reg_and_pc.
-Hint Unfold Concrete.next_state_pc.
-Hint Unfold Concrete.next_state.
-Hint Unfold Concrete.miss_state.
+Hint Unfold Concrete.next_state_reg : core.
+Hint Unfold Concrete.next_state_reg_and_pc : core.
+Hint Unfold Concrete.next_state_pc : core.
+Hint Unfold Concrete.next_state : core.
+Hint Unfold Concrete.miss_state : core.
 
 Local Open Scope string_scope.
 

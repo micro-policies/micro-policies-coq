@@ -71,7 +71,7 @@ Import Exports.
 Module EnhancedDo.
 Export DoNotation.
 
-Notation REG := tt.
+Abbreviation REG := tt.
 
 Notation "'do!' ( X , Y ) <- A ; B" :=
   (obind (fun XY => let '(X,Y) := XY in B) A)
@@ -142,10 +142,10 @@ Context {mt           : machine_types}
         {cmp_syscalls : compartmentalization_syscall_addrs mt}.
 
 (* I want to use I as a variable. *)
-Local Notation II := Logic.I.
+Local Abbreviation II := Logic.I.
 
-Notation pc_tag := (pc_tag mt).
-Notation data_tag := (data_tag mt).
+Abbreviation pc_tag := (pc_tag mt).
+Abbreviation data_tag := (data_tag mt).
 
 Definition pc_tag_compartment (L : pc_tag) : mword mt :=
   match L with PC _ c => c end.
@@ -250,8 +250,8 @@ Instance sym_compartmentalization : Symbolic.params := {
   internal_state := (compartmentalization_internal : eqType)
 }.
 
-Local Notation memory    := (Symbolic.memory mt sym_compartmentalization).
-Local Notation registers := (Symbolic.registers mt sym_compartmentalization).
+Local Abbreviation memory    := (Symbolic.memory mt sym_compartmentalization).
+Local Abbreviation registers := (Symbolic.registers mt sym_compartmentalization).
 
 Definition sget (s : Symbolic.state mt) (p : mword mt)
                 : option data_tag :=
@@ -647,7 +647,7 @@ move: (leqw_mone y); rewrite Ord.leq_eqVlt (introF eqP NEQ) /= => H.
 apply (@Ord.lt_trans _ y); first by [].
 by apply (@leqw_succ _ y monew).
 Qed.
-Hint Resolve succ_trans.
+Hint Resolve succ_trans : core.
 
 Lemma sget_lt_next s p c I W :
   good_internal s ->
@@ -837,7 +837,7 @@ Lemma retag_set_in : forall ok retag ps s s',
     exists c I W, sget s  p ?= DATA c I W /\
                   sget s' p ?= retag p c I W.
 Proof.
-  intros until 0; intros NODUP RETAG p IN.
+  intros *; intros NODUP RETAG p IN.
   eapply retag_set_in_ok in RETAG; eauto.
   repeat invh ex; repeat invh and; repeat eexists; eassumption.
 Qed.
@@ -977,7 +977,7 @@ Lemma retag_set_preserves_bounded_by ok retag ps cnew s s' :
   bounded_by s' (cnew+1)%w.
 Proof.
   move=> Hnot_max Hbounds Hretag Hnew_cid Hnew_targets.
-  have {Hbounds} Hbounds : bounded_by s (cnew+1)%w.
+  have {}Hbounds : bounded_by s (cnew+1)%w.
   { move=> p cid I W /Hbounds {Hbounds} H cid' /H {H}.
     by apply: succ_trans. }
   have Hsucc : (cnew < (cnew + 1)%w)%ord.
@@ -1082,17 +1082,17 @@ Proof.
   split.
   - move: (retag_set_preserves_bounded_by Hnot_max Hbounded Hretag Hnew_cid Hnew_targets).
     rewrite (retag_set_preserves_next_id Hretag) {Hretag}.
-    by case: s' => mem regs pc [id ? ? ?] /= {Hbounded} Hbounded p cid I W /Hbounded.
+    by case: s' => mem regs pc [id ? ? ?] /= {}Hbounded p cid I W /Hbounded.
   - move: (retag_set_preserves_isolated_syscalls
              Hbounded Hisolated Hretag Hsc_cid Hnew_cid) => {Hretag}.
-    case: s' => mem regs pc [id ? ? ?] /= {Hisolated} Hisolated p sc sc_is_sc /= /Hisolated.
+    case: s' => mem regs pc [id ? ? ?] /= {}Hisolated p sc sc_is_sc /= /Hisolated.
     by apply.
 Qed.
 
 End WithClasses.
 
-Notation memory    mt := (Symbolic.memory    mt (@sym_compartmentalization mt)).
-Notation registers mt := (Symbolic.registers mt (@sym_compartmentalization mt)).
+Abbreviation memory    mt := (Symbolic.memory    mt (@sym_compartmentalization mt)).
+Abbreviation registers mt := (Symbolic.registers mt (@sym_compartmentalization mt)).
 
 End Sym.
 

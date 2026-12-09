@@ -150,9 +150,9 @@ Proof.
      by case: tg GET' => [[id|]|] //= _ [<-]; simpl; eauto.
 Qed.
 
-Hint Resolve untag_instr_implies_imem_refinement.
-Hint Resolve untag_data_implies_dmem_refinement.
-Hint Resolve untag_implies_reg_refinement.
+Hint Resolve untag_instr_implies_imem_refinement : core.
+Hint Resolve untag_data_implies_dmem_refinement : core.
+Hint Resolve untag_implies_reg_refinement : core.
 
 Theorem cfg_true_equiv (asi asj : Abs.state mt) ssi ssj :
   RefinementAS.refine_state stable asi ssi ->

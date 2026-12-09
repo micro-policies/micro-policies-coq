@@ -28,10 +28,10 @@ Context (mt           : machine_types)
         {cmp_syscalls : compartmentalization_syscall_addrs mt}.
 
 Open Scope word_scope.
-Local Notation word  := (mword mt).
-Local Notation value := word.
-Local Notation memory := {fmap word -> word}.
-Local Notation registers := {fmap reg mt -> word}.
+Local Abbreviation word  := (mword mt).
+Local Abbreviation value := word.
+Local Abbreviation memory := {fmap word -> word}.
+Local Abbreviation registers := {fmap reg mt -> word}.
 
 Implicit Type pc : value.
 Implicit Type M : memory.
@@ -94,8 +94,8 @@ Proof.
   apply/(iffP idP)=> H.
   - move=> c1 c2 Hc1 Hc2 Hdis.
     by move/forall_inP/(_ c1 Hc1)/forall_inP/(_ c2 Hc2)/implyP/(_ Hdis)/eqP: H.
-  - apply/forall_inP=> c1 /H {H} H.
-    apply/forall_inP=> c2 /H {H} H.
+  - apply/forall_inP=> c1 /H {}H.
+    apply/forall_inP=> c2 /H {}H.
     apply/implyP=> Hdis.
     by apply/eqP; auto.
 Qed.
@@ -426,13 +426,13 @@ Qed.
 Lemma good_compartments__non_overlapping C :
   good_compartments C = true -> non_overlapping C = true.
 Proof. by case/andP. Qed.
-(*Global*) Hint Resolve good_compartments__non_overlapping.
+(*Global*) Hint Resolve good_compartments__non_overlapping : core.
 
 (* For `auto' *)
 Lemma good_compartments__contained_compartments C :
   good_compartments C = true -> contained_compartments C = true.
 Proof. by case/andP. Qed.
-(*Global*) Hint Resolve good_compartments__contained_compartments.
+(*Global*) Hint Resolve good_compartments__contained_compartments : core.
 
 (*** Proofs for `non_overlapping' ***)
 
@@ -444,7 +444,7 @@ Proof.
   move=> Hsubset /non_overlappingP Hno.
   by apply/non_overlappingP=> c1 c2 /Hsubset Hc1 /Hsubset Hc2; eauto.
 Qed.
-(*Global*) Hint Resolve non_overlapping_subset.
+(*Global*) Hint Resolve non_overlapping_subset : core.
 
 Theorem non_overlapping_tail c C :
   non_overlapping (c :: C) -> non_overlapping C.
@@ -452,7 +452,7 @@ Proof.
   apply non_overlapping_subset => c' Hc'.
   by rewrite in_cons Hc' orbT.
 Qed.
-(*Global*) Hint Resolve non_overlapping_tail.
+(*Global*) Hint Resolve non_overlapping_tail : core.
 
 Theorem non_overlapping_rem c C :
   non_overlapping C ->
@@ -461,13 +461,13 @@ Proof.
   apply non_overlapping_subset => c'.
   by rewrite in_rem_all => /andP [].
 Qed.
-(*Global*) Hint Resolve non_overlapping_rem.
+(*Global*) Hint Resolve non_overlapping_rem : core.
 
 Corollary non_overlapping_rem' : forall c C,
   good_compartments C ->
   non_overlapping (rem_all c C).
 Proof. auto. Qed.
-(*Global*) Hint Resolve non_overlapping_rem'.
+(*Global*) Hint Resolve non_overlapping_rem' : core.
 
 Theorem non_overlapping_cons c C :
   non_overlapping (c :: C) =
@@ -524,7 +524,7 @@ Proof.
   - by apply/orP; left.
   - by [].
 Qed.
-(*Global*) Hint Resolve in_compartment_here.
+(*Global*) Hint Resolve in_compartment_here : core.
 
 Theorem in_compartment_there : forall p C c c',
   C ⊢ p ∈ c' -> c :: C ⊢ p ∈ c'.
@@ -535,25 +535,25 @@ Proof.
   - by apply/orP; right.
   - by [].
 Qed.
-(*Global*) Hint Resolve in_compartment_there.
+(*Global*) Hint Resolve in_compartment_there : core.
 
 Theorem in_compartment_element C p c :
   C ⊢ p ∈ c ->
   c \in C.
 Proof. by move=> /andP []. Qed.
-(*Global*) Hint Resolve in_compartment_element.
+(*Global*) Hint Resolve in_compartment_element : core.
 
 Theorem in_compartment__in_address_space C p c :
   C ⊢ p ∈ c -> p \in address_space c.
 Proof. by move=> /andP []. Qed.
-(*Global*) Hint Resolve in_compartment__in_address_space.
+(*Global*) Hint Resolve in_compartment__in_address_space : core.
 
 Theorem in_same_compartment C p p' c :
   C ⊢ p ∈ c ->
   p' \in address_space c ->
   C ⊢ p' ∈ c.
 Proof. by move=> /andP [] *; apply/andP. Qed.
-(*Global*) Hint Resolve in_same_compartment.
+(*Global*) Hint Resolve in_same_compartment : core.
 
 Theorem unique_here_not_there C p c :
   c \notin C     ->
@@ -563,7 +563,7 @@ Proof.
   move=> /negP OUT HERE; apply/negP; move=> /in_compartment_element THERE.
   by contradict OUT.
 Qed.
-(*Global*) Hint Resolve unique_here_not_there.
+(*Global*) Hint Resolve unique_here_not_there : core.
 
 Theorem unique_must_be_here C p c c' :
   c' \notin C     ->
@@ -576,7 +576,7 @@ Proof.
   - by move=> /eqP.
   - by move/negP in OUT.
 Qed.
-(*Global*) Hint Resolve unique_must_be_here.
+(*Global*) Hint Resolve unique_must_be_here : core.
 
 Theorem in_compartment_opt_correct : forall C p c,
   in_compartment_opt C p ?= c -> C ⊢ p ∈ c.
@@ -589,7 +589,7 @@ Proof.
   - move=> ICO; apply IH in ICO.
     by apply in_compartment_there.
 Qed.
-(*Global*) Hint Resolve in_compartment_opt_correct.
+(*Global*) Hint Resolve in_compartment_opt_correct : core.
 
 Theorem in_compartment_opt_missing_correct : forall C p,
   in_compartment_opt C p = None -> forall c, ~~ (C ⊢ p ∈ c).
@@ -603,7 +603,7 @@ Proof.
   case: IN_C => [/eqP ? | //]; subst.
   by rewrite NIN in IN_A.
 Qed.
-(*Global*) Hint Resolve in_compartment_opt_missing_correct.
+(*Global*) Hint Resolve in_compartment_opt_missing_correct : core.
 
 Theorem in_compartment_opt_present : forall C p c,
   C ⊢ p ∈ c -> exists c', in_compartment_opt C p ?= c'.
@@ -617,7 +617,7 @@ Proof.
     rewrite ICO.
     by case: (p \in address_space c') => /=; [exists c' | exists c''].
 Qed.
-(*Global*) Hint Resolve in_compartment_opt_present.
+(*Global*) Hint Resolve in_compartment_opt_present : core.
 
 Corollary in_compartment_opt_is_some C p c :
   C ⊢ p ∈ c -> in_compartment_opt C p.
@@ -625,7 +625,7 @@ Proof.
   move=> IC; apply in_compartment_opt_present in IC.
   by case: IC => c' ICO; rewrite ICO.
 Qed.
-(*Global*) Hint Resolve in_compartment_opt_is_some.
+(*Global*) Hint Resolve in_compartment_opt_is_some : core.
 
 Theorem in_compartment_opt_sound C p c :
   non_overlapping C ->
@@ -644,26 +644,26 @@ Proof.
   apply IH; first by eapply non_overlapping_tail; eauto.
   by rewrite /in_compartment c_in_C p_in_c.
 Qed.
-(*Global*) Hint Resolve in_compartment_opt_sound.
+(*Global*) Hint Resolve in_compartment_opt_sound : core.
 
 Corollary in_compartment_opt_sound' : forall C p c,
   good_compartments C ->
   C ⊢ p ∈ c ->
   in_compartment_opt C p ?= c.
 Proof. auto. Qed.
-(*Global*) Hint Resolve in_compartment_opt_sound'.
+(*Global*) Hint Resolve in_compartment_opt_sound' : core.
 
 Corollary in_compartment_opt_sound_is_some C p c :
   non_overlapping C ->
   C ⊢ p ∈ c -> in_compartment_opt C p.
 Proof. by move=> NOL IC; apply in_compartment_opt_sound in IC; rewrite ?IC. Qed.
-(*Global*) Hint Resolve in_compartment_opt_sound_is_some.
+(*Global*) Hint Resolve in_compartment_opt_sound_is_some : core.
 
 Corollary in_compartment_opt_sound_is_some' : forall C p c,
   good_compartments C ->
   C ⊢ p ∈ c -> in_compartment_opt C p.
 Proof. eauto. Qed.
-(*Global*) Hint Resolve in_compartment_opt_sound_is_some'.
+(*Global*) Hint Resolve in_compartment_opt_sound_is_some' : core.
 
 (*** Proofs for `contained_compartments' ***)
 
@@ -700,7 +700,7 @@ Proof.
   rewrite -setI_eq0. apply/set0Pn. exists p.
   by rewrite in_setI p_in_c1 p_in_c2.
 Qed.
-(*Global*) Hint Resolve in_unique_compartment.
+(*Global*) Hint Resolve in_unique_compartment : core.
 
 (*** Proofs about `good_state' ***)
 
@@ -709,7 +709,7 @@ Lemma good_state__previous_is_compartment MM :
   good_state MM ->
   previous MM \in compartments MM.
 Proof. by move=> /and4P [] *. Qed.
-(*Global*) Hint Resolve good_state__previous_is_compartment.
+(*Global*) Hint Resolve good_state__previous_is_compartment : core.
 
 (* For `auto' *)
 Lemma good_state_decomposed__previous_is_compartment : forall pc R M C sk prev,
@@ -719,13 +719,13 @@ Proof.
   intros pc R M C sk prev;
     apply (@good_state__previous_is_compartment (State pc R M C sk prev)).
 Qed.
-(*Global*) Hint Resolve good_state_decomposed__previous_is_compartment.
+(*Global*) Hint Resolve good_state_decomposed__previous_is_compartment : core.
 
 (* For `auto' *)
 Lemma good_state__good_compartments MM :
   good_state MM -> good_compartments (compartments MM).
 Proof. by move=> /and4P [] *. Qed.
-(*Global*) Hint Resolve good_state__good_compartments.
+(*Global*) Hint Resolve good_state__good_compartments : core.
 
 (* For `auto' *)
 Lemma good_state_decomposed__good_compartments : forall pc R M C sk prev,
@@ -734,13 +734,13 @@ Proof.
   intros pc R M C sk prev;
     apply (@good_state__good_compartments (State pc R M C sk prev)).
 Qed.
-(*Global*) Hint Resolve good_state_decomposed__good_compartments.
+(*Global*) Hint Resolve good_state_decomposed__good_compartments : core.
 
 (* For `auto' *)
 Lemma good_state__syscalls_separated MM :
   good_state MM -> syscalls_separated (mem MM) (compartments MM).
 Proof. by move=> /and4P [] *. Qed.
-(*Global*) Hint Resolve good_state__syscalls_separated.
+(*Global*) Hint Resolve good_state__syscalls_separated : core.
 
 (* For `auto' *)
 Lemma good_state_decomposed__syscalls_separated : forall pc R M C sk prev,
@@ -749,13 +749,13 @@ Proof.
   intros pc R M C sk prev;
     apply (@good_state__syscalls_separated (State pc R M C sk prev)).
 Qed.
-(*Global*) Hint Resolve good_state_decomposed__syscalls_separated.
+(*Global*) Hint Resolve good_state_decomposed__syscalls_separated : core.
 
 (* For `auto' *)
 Lemma good_state__syscalls_present MM :
   good_state MM -> syscalls_present (compartments MM).
 Proof. by move=> /and4P [] *. Qed.
-(*Global*) Hint Resolve good_state__syscalls_present.
+(*Global*) Hint Resolve good_state__syscalls_present : core.
 
 (* For `auto' *)
 Lemma good_state_decomposed__syscalls_present : forall pc R M C sk prev,
@@ -764,7 +764,7 @@ Proof.
   intros pc R M C sk prev;
     apply (@good_state__syscalls_present (State pc R M C sk prev)).
 Qed.
-(*Global*) Hint Resolve good_state_decomposed__syscalls_present.
+(*Global*) Hint Resolve good_state_decomposed__syscalls_present : core.
 
 (*** Proofs for `permitted_now_in' ***)
 
@@ -977,7 +977,7 @@ Proof.
         apply/andP; rewrite in_rem_all EQ /=.
       by apply non_overlapping_rem.
 Qed.
-(*Global*) Hint Resolve isolate_good.
+(*Global*) Hint Resolve isolate_good : core.
 
 Lemma good_compartments_preserved_for_add_to_compartment_component :
   forall c c' C,
@@ -1101,7 +1101,7 @@ Proof.
   intros; apply add_to_compartment_component_good;
     intros; destruct c as [A J S]; auto.
 Qed.
-(*Global*) Hint Resolve add_to_jump_targets_good.
+(*Global*) Hint Resolve add_to_jump_targets_good : core.
 
 Theorem add_to_store_targets_good : forall MM,
   good_syscall add_to_store_targets MM.
@@ -1110,7 +1110,7 @@ Proof.
   intros; apply add_to_compartment_component_good;
     intros; destruct c as [A J S]; auto.
 Qed.
-(*Global*) Hint Resolve add_to_store_targets_good.
+(*Global*) Hint Resolve add_to_store_targets_good : core.
 
 Lemma get_syscall_good addr sc :
   syscall_table addr ?= sc -> forall MM, good_syscall sc MM.
@@ -1120,7 +1120,7 @@ Proof.
   have [_ /= {addr sc} [<-] MM|_] := addr =P add_to_jump_targets_addr; first by auto.
   by have [_ /= {addr sc} [<-] MM|//] := addr =P add_to_store_targets_addr; auto.
 Qed.
-(*Global*) Hint Resolve get_syscall_good.
+(*Global*) Hint Resolve get_syscall_good : core.
 
 (*** Proofs about the machine. ***)
 
@@ -1212,7 +1212,7 @@ Proof.
    (apply syscall_step_preserves_good with MM sc; subst; assumption);
    auto.
 Qed.
-(*Global*) Hint Resolve previous_compartment.
+(*Global*) Hint Resolve previous_compartment : core.
 
 Lemma good_compartments_preserved : forall `(STEP : step MM MM'),
   good_state MM -> (* Full strength only needed for syscalls *)
@@ -1226,7 +1226,7 @@ Proof.
    (apply syscall_step_preserves_good with MM sc; subst; assumption);
    auto.
 Qed.
-(*Global*) Hint Resolve good_compartments_preserved.
+(*Global*) Hint Resolve good_compartments_preserved : core.
 
 Lemma syscalls_separated_preserved : forall `(STEP : step MM MM'),
   good_state MM ->
@@ -1282,7 +1282,7 @@ Proof.
   - eapply syscalls_separated_preserved; eassumption.
   - eapply syscalls_present_preserved; eassumption.
 Qed.
-(*Global*) Hint Resolve good_state_preserved.
+(*Global*) Hint Resolve good_state_preserved : core.
 
 Lemma step__permitted_now_in : forall `(STEP : step MM MM'),
   good_state MM ->
@@ -1464,8 +1464,8 @@ End WithClasses.
 
 Module Notations.
 (* Repeated notations *)
-Notation memory mt := {fmap mword mt -> mword mt}.
-Notation registers mt := {fmap reg mt -> mword mt}.
+Abbreviation memory mt := {fmap mword mt -> mword mt}.
+Abbreviation registers mt := {fmap reg mt -> mword mt}.
 Notation "<< A , J , S >>" := (@Compartment _ A J S) (format "<< A , J , S >>").
 Notation "C ⊢ p ∈ c" := (in_compartment p C c) (at level 70).
 Notation "C ⊢ p1 , p2 , .. , pk ∈ c" :=
@@ -1476,42 +1476,42 @@ End Notations.
 Module Hints.
 (* Can be updated automatically by an Emacs script; see `global-hint.el' *)
 (* Start globalized hint section *)
-  Hint Resolve good_compartments__non_overlapping.
-  Hint Resolve good_compartments__contained_compartments.
-  Hint Resolve non_overlapping_subset.
-  Hint Resolve non_overlapping_tail.
-  Hint Resolve non_overlapping_rem.
-  Hint Resolve non_overlapping_rem'.
-  Hint Resolve non_overlapping_replace.
-  Hint Resolve in_compartment_element.
-  Hint Resolve in_compartment__in_address_space.
-  Hint Resolve in_same_compartment.
-  Hint Resolve unique_here_not_there.
-  Hint Resolve unique_must_be_here.
-  Hint Resolve in_compartment_opt_correct.
-  Hint Resolve in_compartment_opt_missing_correct.
-  Hint Resolve in_compartment_opt_present.
-  Hint Resolve in_compartment_opt_is_some.
-  Hint Resolve in_compartment_opt_sound.
-  Hint Resolve in_compartment_opt_sound'.
-  Hint Resolve in_compartment_opt_sound_is_some.
-  Hint Resolve in_compartment_opt_sound_is_some'.
-  Hint Resolve in_unique_compartment.
-  Hint Resolve good_state__previous_is_compartment.
-  Hint Resolve good_state_decomposed__previous_is_compartment.
-  Hint Resolve good_state__good_compartments.
-  Hint Resolve good_state_decomposed__good_compartments.
-  Hint Resolve good_state__syscalls_separated.
-  Hint Resolve good_state_decomposed__syscalls_separated.
-  Hint Resolve good_state__syscalls_present.
-  Hint Resolve good_state_decomposed__syscalls_present.
-  Hint Resolve isolate_good.
-  Hint Resolve add_to_jump_targets_good.
-  Hint Resolve add_to_store_targets_good.
-  Hint Resolve get_syscall_good.
-  Hint Resolve previous_compartment.
-  Hint Resolve good_compartments_preserved.
-  Hint Resolve good_state_preserved.
+  Hint Resolve good_compartments__non_overlapping : core.
+  Hint Resolve good_compartments__contained_compartments : core.
+  Hint Resolve non_overlapping_subset : core.
+  Hint Resolve non_overlapping_tail : core.
+  Hint Resolve non_overlapping_rem : core.
+  Hint Resolve non_overlapping_rem' : core.
+  Hint Resolve non_overlapping_replace : core.
+  Hint Resolve in_compartment_element : core.
+  Hint Resolve in_compartment__in_address_space : core.
+  Hint Resolve in_same_compartment : core.
+  Hint Resolve unique_here_not_there : core.
+  Hint Resolve unique_must_be_here : core.
+  Hint Resolve in_compartment_opt_correct : core.
+  Hint Resolve in_compartment_opt_missing_correct : core.
+  Hint Resolve in_compartment_opt_present : core.
+  Hint Resolve in_compartment_opt_is_some : core.
+  Hint Resolve in_compartment_opt_sound : core.
+  Hint Resolve in_compartment_opt_sound' : core.
+  Hint Resolve in_compartment_opt_sound_is_some : core.
+  Hint Resolve in_compartment_opt_sound_is_some' : core.
+  Hint Resolve in_unique_compartment : core.
+  Hint Resolve good_state__previous_is_compartment : core.
+  Hint Resolve good_state_decomposed__previous_is_compartment : core.
+  Hint Resolve good_state__good_compartments : core.
+  Hint Resolve good_state_decomposed__good_compartments : core.
+  Hint Resolve good_state__syscalls_separated : core.
+  Hint Resolve good_state_decomposed__syscalls_separated : core.
+  Hint Resolve good_state__syscalls_present : core.
+  Hint Resolve good_state_decomposed__syscalls_present : core.
+  Hint Resolve isolate_good : core.
+  Hint Resolve add_to_jump_targets_good : core.
+  Hint Resolve add_to_store_targets_good : core.
+  Hint Resolve get_syscall_good : core.
+  Hint Resolve previous_compartment : core.
+  Hint Resolve good_compartments_preserved : core.
+  Hint Resolve good_state_preserved : core.
 (* End globalized hint section *)
 End Hints.
 

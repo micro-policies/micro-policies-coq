@@ -165,12 +165,12 @@ Context {sp : params}.
 
 Open Scope word_scope.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 Let atom := (atom word).
 Local Notation "x .+1" := (x + 1).
 
-Local Notation memory := {fmap word -> atom (tag_type ttypes M)}.
-Local Notation registers := {fmap reg mt -> atom (tag_type ttypes R)}.
+Local Abbreviation memory := {fmap word -> atom (tag_type ttypes M)}.
+Local Abbreviation registers := {fmap reg mt -> atom (tag_type ttypes R)}.
 
 Record state := State {
   mem : memory;
@@ -321,8 +321,8 @@ Inductive step (st st' : state) : Prop :=
 
 End WithClasses.
 
-Notation memory mt s := {fmap mword mt -> atom (mword mt) (@tag_type (@ttypes s) M)}.
-Notation registers mt s := {fmap reg mt -> atom (mword mt) (@tag_type (@ttypes s) R)}.
+Abbreviation memory mt s := {fmap mword mt -> atom (mword mt) (@tag_type (@ttypes s) M)}.
+Abbreviation registers mt s := {fmap reg mt -> atom (mword mt) (@tag_type (@ttypes s) R)}.
 
 End Symbolic.
 
