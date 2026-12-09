@@ -1,0 +1,57 @@
+name: Nix Flake actions
+
+# Pull requests can only restore caches saved by their own runs or by the base
+# branch, so the dependency cache must also be saved on master.  It only
+# changes with the flake inputs, so master runs only when those change; use
+# workflow_dispatch to refill the cache if GitHub evicts it (after 7 days
+# without use).
+on:
+  pull_request:
+  push:
+    branches: [master]
+    paths:
+      - flake.lock
+      - flake.nix
+      - .github/workflows/nix-github-actions.yml
+  workflow_dispatch:
+
+jobs:
+  nix-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - id: set-matrix
+        name: Generate Nix Matrix
+        run: |
+          set -Eeu
+          matrix="$(nix eval --json '.#githubActions.matrix')"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  nix-build:
+    name: ${{ matrix.name }} (${{ matrix.system }})
+    needs: nix-matrix
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix: ${{fromJSON(needs.nix-matrix.outputs.matrix)}}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ matrix.system }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ matrix.system }}-
+          purge: true
+          purge-created: 604800
+          purge-primary-key: never
+      - name: Set number of cores
+        id: cores
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            echo "count=3" >> "$GITHUB_OUTPUT"
+          else
+            echo "count=4" >> "$GITHUB_OUTPUT"
+          fi
+      - run: nix build -L --cores ${{ steps.cores.outputs.count }} '.#${{ matrix.attr }}'
