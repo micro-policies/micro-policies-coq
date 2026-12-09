@@ -1,16 +1,19 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool ssrnat seq eqtype fintype path fingraph.
-From extructures Require Import ord fset fmap fperm.
-From CoqUtils Require Import word nominal.
-Require Import Coq.Strings.String.
+From extructures Require Import ord fset fmap ffun fperm.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
+From Stdlib Require Import String.
 
-Require Import lib.utils lib.fmap_utils common.types.
+Require Import lib.utils lib.fmap_utils lib.nominal_utils common.types.
 Require Import memory_safety.property memory_safety.abstract.
 Require Import memory_safety.classes memory_safety.executable.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section MemorySafety.
 
@@ -25,10 +28,10 @@ Variable ops : machine_ops mt.
 Variable sr : syscall_regs mt.
 Variable addrs : memory_syscall_addrs mt.
 
-Local Notation state := (state mt).
-Local Notation pointer := [eqType of pointer mt].
-Local Notation value := (value mt).
-Local Notation astepf := (AbstractE.step ops sr addrs).
+Local Abbreviation state := (state mt).
+Local Abbreviation pointer := (pointer mt : eqType).
+Local Abbreviation value := (value mt).
+Local Abbreviation astepf := (AbstractE.step ops sr addrs).
 
 Implicit Type m : memory mt.
 Implicit Type rs : registers mt.
@@ -47,7 +50,7 @@ Inductive reachable pc rs m b : Prop :=
 | ReachBasePc p of pc = VPtr p & p.1 = b
 | ReachBaseReg r p of rs r = Some (VPtr p) & p.1 = b
 | ReachHop b' of reachable pc rs m b' & references m b' b.
-Hint Constructors reachable.
+Hint Constructors reachable : core.
 
 Definition reachable_blocks pc rs m bs :=
   forall b, b \in bs <-> reachable pc rs m b.
@@ -77,23 +80,23 @@ CoInductive valid_step s bs s' bs' : Prop :=
 | ValidWrite p v of updv (mem s) p v = Some (mem s')
                   & {subset bs' <= bs} & p.1 \in bs
 | ValidAlloc b sz of malloc_fun (mem s) (blocks s) sz = (mem s', b)
-                   & {subset bs' <= b |: bs}
+                   & {subset bs' <= b |` bs}
 | ValidFree b of Abstract.free_fun (Abstract.mem s) b = Some (Abstract.mem s')
                & {subset bs' <= bs} & b \in bs.
 
 CoInductive value_ok pc rs m : value -> Prop :=
 | VOkData x : value_ok pc rs m (VData x)
 | VOkPtr p of reachable pc rs m p.1 : value_ok pc rs m (VPtr p).
-Hint Constructors value_ok.
+Hint Constructors value_ok : core.
 
 CoInductive valid_pc_upd (pc pc' : value) rs m : Prop :=
 | ValidPcUpd of value_ok pc rs m pc'.
-Hint Constructors valid_pc_upd.
+Hint Constructors valid_pc_upd : core.
 
 CoInductive valid_reg_upd pc rs rs' m : Prop :=
 | ValidRegSame of rs = rs'
 | ValidRegUpd v r of updm rs r v = Some rs' & value_ok pc rs m v.
-Hint Constructors valid_reg_upd.
+Hint Constructors valid_reg_upd : core.
 
 Lemma upd_reachable pc pc' rs rs' m bs bs' :
   reachable_blocks pc rs m bs ->
@@ -225,12 +228,12 @@ case: s s' / => /=; try safe_step_simple_cases.
   elim: b' / b'_in_bs'
         => [b' p [<-] {p} <-|b' r p get_p <-
            |b' b'' _ IH /existsP /= [off /eqP get_b']] /=.
-  + rewrite in_fsetU1; apply/orP; right; apply/hbs.
+  + rewrite in_fset1U; apply/orP; right; apply/hbs.
     by eapply ReachBaseReg; eauto.
-  + move: get_p; rewrite (getm_upd hrs') in_fsetU1.
+  + move: get_p; rewrite (getm_upd hrs') in_fset1U.
     have [_{r} [<-]|r_neq get_p] := altP eqP; first by rewrite eqxx.
     by apply/orP; right; apply/hbs; eapply ReachBaseReg; eauto.
-  rewrite !in_fsetU1 in IH *; have [//|neq_b' /=] := eqP.
+  rewrite !in_fset1U in IH *; have [//|neq_b' /=] := eqP.
   case/orP: IH => [/eqP eq_b''|/hbs b''_in_bs].
     move: get_b'; rewrite {}eq_b'' {b''}.
     have [in_bounds|off_bounds] := boolP (off.1 < sz)%ord.
@@ -288,7 +291,7 @@ Lemma rename_getv pm m ptr :
   getv (rename pm m) ptr =
   rename pm (getv m (rename pm^-1 ptr)).
 Proof.
-rewrite /getv !renamemE fst_eqvar /= !renameoE.
+rewrite /getv !renamemE rename_fst /= !renameoE.
 case e: (m (rename _ _)) => [fr|] //=.
 rewrite [in RHS]fun_if /= !renamewE size_map.
 case: ifP=> // in_bounds.
@@ -300,11 +303,11 @@ Lemma rename_updv pm m m' ptr v :
   updv (rename pm m) (rename pm ptr) (rename pm v) =
   Some (rename pm m').
 Proof.
-rewrite /updv -[(rename pm ptr).1]fst_eqvar -[(rename pm m) _]getm_eqvar.
+rewrite /updv -[(rename pm ptr).1]rename_fst -[(rename pm m) _]rename_getm.
 case m_ptr: (m ptr.1)=> [fr|] //=.
 rewrite renamewE size_map.
 case: ifP=> //= h_off [<-].
-by rewrite setm_eqvar [in RHS]renamesE map_cat /= map_take map_drop.
+by rewrite rename_setm [in RHS]renamesE map_cat /= map_take map_drop.
 Qed.
 
 Lemma rename_updr pm rs rs' r v :
@@ -313,36 +316,28 @@ Lemma rename_updr pm rs rs' r v :
 Proof.
 rewrite /updm renamemE renamewE.
 case rs_r: (rs r) => [v'|] //= [<-{rs'}].
-by rewrite setm_eqvar renamewE.
+by rewrite rename_setm renamewE.
 Qed.
 
-Global Instance lift_binop_eqvar f : {eqvar (@lift_binop mt f)}.
+Global Instance lift_binop_eqvar f : Equivariant (@lift_binop mt f).
 Proof.
-case: f=> [] pm [w1|[p1 o1]] _ <- [w2|[p2 o2]] _ <- //=;
-rewrite ?renamewE ?(can_eq (renameK pm));
-try match goal with
-| p1 : name, p2 : name |- context [?p1 == ?p2] =>
-  case: (altP (p1 =P p2)) => ? //; subst
-end;
-solve [move=> [<-]; rewrite rename_valueE //=].
+apply: eqvarIf2 => pm v1 v2; rewrite /lift_binop.
+by case: f; case: v1 => [?|[??]]; case: v2 => [?|[??]]; solve_rename_eq.
 Qed.
 
 Lemma rename_lift_binop pm f v1 v2 v3 :
   lift_binop f v1 v2 = Some v3 ->
   lift_binop f (rename pm v1) (rename pm v2) = Some (rename pm v3).
-Proof. by move=> h; rewrite -[LHS]lift_binop_eqvar; rewrite h. Qed.
+Proof. by move=> h; rewrite -(rename_funEV2 (lift_binop_eqvar f)) h. Qed.
 
-(* Redeclaring instances to make type-class inference work *)
-Canonical memory_nominalType := Eval hnf in [nominalType of memory mt].
-Canonical frame_nominalType := Eval hnf in [nominalType of frame mt].
-
-Lemma free_fun_eqvar : {eqvar @free_fun mt}.
-Proof. by rewrite /free_fun /=; finsupp. Qed.
+Global Instance free_fun_eqvar : Equivariant (@free_fun mt).
+Proof. by solve_equivariant. Qed.
 
 Lemma rename_free pm m m' b :
   free_fun m b = Some m' ->
   free_fun (rename pm m) (pm b) = Some (rename pm m').
-Proof. by move=> h; rewrite -renamenE -[LHS]free_fun_eqvar h. Qed.
+Proof. by move=> h; rewrite -renamenE -(rename_funEV2 free_fun_eqvar) h. Qed.
+Create HintDb rename_step_db.
 Hint Resolve rename_free : rename_step_db.
 
 Ltac rename_getv :=
@@ -472,12 +467,12 @@ case: s s' /; try rename_step_simple pm.
   move=> m m' rs rs' sz b pc' rs_arg.
   set s := State _ _ _; set s' := rename pm s; set bs := blocks s.
   pose b' := fresh (blocks s').
-  pose bs' := supp pm :|: blocks s :|: blocks s'.
+  pose bs' := finsupp pm `|` blocks s `|` blocks s'.
   pose b'' := fresh bs'.
   pose pm' := fperm2 b' b'' * pm * fperm2 b b''.
   rewrite /malloc_fun=> - [? ?]; subst b m'.
   have pm'_s' : s' = rename pm' s.
-    apply/eq_in_rename=> x x_in; rewrite /pm' fpermM /= fpermM /=.
+    apply/eq_in_renameN=> x x_in; rewrite /pm' fpermM /= fpermM /=.
     rewrite (@fperm2D _ _ _ x); first last.
     + apply: contraTN x_in=> /eqP -> {x}; rewrite /b''.
       apply: contra (freshP bs'); rewrite /bs'=> h; rewrite 2!in_fsetU -orbA.
@@ -485,40 +480,41 @@ case: s s' /; try rename_step_simple pm.
     + apply: contraTN x_in=> /eqP -> {x}; exact/freshP.
     rewrite fperm2D //.
       rewrite /b' /s' /blocks names_rename.
-      by apply/eqP=> e; move: (freshP (pm @: names s)); rewrite -e mem_imfset.
+      by apply/eqP=> e; move: (freshP (pm @` names s)); rewrite -e mem_imfset.
     rewrite /b''; apply/eqP=> e; move: (freshP bs'); rewrite -e /bs'.
     by rewrite in_fsetU !negb_or /s' /blocks names_rename mem_imfset // andbF.
   have pm'_b': pm' (fresh bs) = b'.
     rewrite /pm' fpermM /= fperm2L fpermM /= (_ : pm b'' = b'') ?fperm2R.
       done.
-    apply/suppPn/negP=> b''_in; move: (freshP bs').
+    apply/finsuppPn/negP=> b''_in; move: (freshP bs').
     by rewrite /bs' 2!in_fsetU !negb_or b''_in.
   move=> h1 h2.
   exists pm'; rewrite pm'_s'; eapply step_malloc; eauto.
   + by rewrite /s /= renamemE renamewE rs_arg /= renameoE /= rename_valueE.
   + rewrite /s /= /malloc_fun.
     rewrite /b' pm'_s' /s /= in pm'_b'; rewrite -pm'_b' -renamenE.
-    rewrite setm_eqvar renamesE (eq_in_map _ id _).1 1?map_id; first by eauto.
+    rewrite rename_setm renamesE (eq_in_map _ id _).1 1?map_id; first by eauto.
     by move=> x /nseqP [-> _].
   + exact: (rename_updr _ h1).
   by rewrite /s /= renamemE renamewE h2.
 Qed.
 
 Lemma names_state s :
-  names s = names (mem s) :|: names (regs s) :|: names (pc s).
-Proof. by []. Qed.
+  names s = names (mem s) `|` names (regs s) `|` names (pc s).
+Proof. exact: names_stateE. Qed.
 
 Lemma getv_union m m' p v :
   fdisjoint (names m) (domm m') ->
   getv m p = Some v ->
   getv (unionm m' m) p = Some v.
 Proof.
-move=> /(fdisjointP _ _)/(_ p.1) hdis; rewrite /getv unionmE.
+move=> /fdisjointP/(_ p.1) hdis; rewrite /getv unionmE.
 case e: (m p.1)=> [fr|] //=; case: ifP=> inb // [<-].
 have hin: p.1 \in names m.
-  by apply/namesmP/(@PMFreeNamesKey _ _ _ _ p.1 fr)=> //; apply/namesnP.
+  by apply/namesm_specP/(@PMFreeNamesKey _ _ _ _ p.1 fr)=> //; apply/namesnP.
 by rewrite -mem_domm (negbTE (hdis hin)) inb.
 Qed.
+Create HintDb separation.
 Hint Resolve getv_union : separation.
 
 Lemma getv_union' m m' p :
@@ -534,10 +530,10 @@ Lemma updv_union m m' m'' p v :
   updv m p v = Some m'' ->
   updv (unionm m' m) p v = Some (unionm m' m'').
 Proof.
-move=> /(fdisjointP _ _)/(_ p.1) hdis; rewrite /updv unionmE.
+move=> /fdisjointP/(_ p.1) hdis; rewrite /updv unionmE.
 case e: (m p.1)=> [fr|] //=; case: ifP=> inb // [<-].
 have hin: p.1 \in names m.
-  by apply/namesmP/(@PMFreeNamesKey _ _ _ _ p.1 fr)=> //; apply/namesnP.
+  by apply/namesm_specP/(@PMFreeNamesKey _ _ _ _ p.1 fr)=> //; apply/namesnP.
 rewrite -mem_domm (negbTE (hdis hin)) inb; congr some; apply/eq_fmap=> b.
 rewrite !(setmE, unionmE); have [-> {b}|//] := altP (b =P _).
 by rewrite -mem_domm (negbTE (hdis hin)).
@@ -570,7 +566,7 @@ Proof.
 rewrite /free_fun !unionmE => dis1 dis2 get_r.
 have m'_p : p.1 \notin domm m'.
   move/fdisjointP: dis2; apply.
-  apply/namesmP/@PMFreeNamesVal; try eassumption.
+  apply/namesm_specP/@PMFreeNamesVal; try eassumption.
   by rewrite names_valueE in_fset1.
 rewrite (dommPn m'_p) /=; case: (m p.1)=> [fr|] //=.
 congr Some; apply/eq_fmap=> b.
@@ -583,10 +579,10 @@ Lemma free_union m m' m'' b :
   free_fun m b = Some m'' ->
   free_fun (unionm m' m) b = Some (unionm m' m'').
 Proof.
-move=> /(fdisjointP _ _)/(_ b) hdis; rewrite /free_fun unionmE.
+move=> /fdisjointP/(_ b) hdis; rewrite /free_fun unionmE.
 case e: (m b)=> [fr|] //= [<-].
 have hin: b \in names m.
-  by apply/namesmP/(@PMFreeNamesKey _ _ _ _ b fr)=> //; apply/namesnP.
+  by apply/namesm_specP/(@PMFreeNamesKey _ _ _ _ b fr)=> //; apply/namesnP.
 rewrite -mem_domm (negbTE (hdis hin)); congr some; apply/eq_fmap=> b'.
 rewrite !(remmE, unionmE); have [-> {b'}|//] := altP (b' =P _).
 by rewrite -mem_domm (negbTE (hdis hin)).
@@ -601,8 +597,8 @@ Lemma get_reg_disjoint rs r v bs :
   rs r = Some v ->
   fdisjoint (names v) bs.
 Proof.
-move=> dis_rs get_rs; apply: fdisjoint_trans; try eassumption.
-apply/fsubsetP=> /= n n_in; apply/namesmP.
+move=> dis_rs get_rs; apply: fdisjointSl; try eassumption.
+apply/fsubsetP=> /= n n_in; apply/namesm_specP.
 by apply: PMFreeNamesVal; eauto.
 Qed.
 
@@ -613,12 +609,12 @@ Lemma get_mem_disjoint m x v bs :
 Proof.
 rewrite /getv; case e: getm=> [fr|] //=.
 case: ifP=> // x_fr dis [<-].
-have {dis} dis : fdisjoint (names fr) bs.
-  apply: fdisjoint_trans; try eassumption.
-  apply/fsubsetP=> /= n n_in; apply/namesmP.
+have {}dis : fdisjoint (names fr) bs.
+  apply: fdisjointSl; try eassumption.
+  apply/fsubsetP=> /= n n_in; apply/namesm_specP.
   by apply: PMFreeNamesVal; eauto.
-apply: fdisjoint_trans; try eassumption.
-by eapply nom_finsuppP; finsupp.
+apply: fdisjointSl; try eassumption.
+by apply/names_fsubsetP; solve_supp.
 Qed.
 
 Lemma lift_binop_disjoint f v1 v2 v3 bs :
@@ -628,14 +624,10 @@ Lemma lift_binop_disjoint f v1 v2 v3 bs :
   fdisjoint (names v3) bs.
 Proof.
 move=> op dis1 dis2.
-suffices h: fsubset (names (Some v3)) (names v1 :|: names v2).
-  by apply: (fdisjoint_trans h); rewrite fdisjointUl dis1.
-by rewrite -op; eapply nom_finsuppP; finsupp.
+suffices h: fsubset (names (Some v3)) (names v1 `|` names v2).
+  by apply: (fdisjointSl h); rewrite fdisjointUl dis1.
+by rewrite -op; apply/names_fsubsetP; solve_supp.
 Qed.
-
-(* FIXME: These declarations shouldn't be needed *)
-Canonical registers_nominalType := Eval hnf in [nominalType of registers mt].
-Canonical reg_nominalType := Eval hnf in [nominalType of reg mt].
 
 Lemma upd_reg_disjoint rs rs' r bs v :
   updm rs r v = Some rs' ->
@@ -644,22 +636,8 @@ Lemma upd_reg_disjoint rs rs' r bs v :
   fdisjoint (names rs') bs.
 Proof.
 move=> h; rewrite (updm_set h) {h rs'} => dis_rs dis_v.
-suffices: fdisjoint (names rs :|: names r :|: names v) bs.
-  apply: fdisjoint_trans; eapply nom_finsuppP.
-  (* FIXME: finsupp used to work here, but it does not anymore... *)
-  move=> s sP.
-  simple eapply nomR_app.
-  simple eapply nomR_app.
-  simple eapply nomR_app.
-  (* Weird: the typeclasses debugger claims that it is using [simple apply
-     setm_eqvar] to solve this goal.  However, adding [simple] below causes the
-     goal to fail.  *)
-  apply setm_eqvar.
-  (* finsupp. (* Does not work... *) *)
-  eapply nomR_nominalJ.
-  finsupp. (* Now it does work *)
-  finsupp.
-  by finsupp.
+suffices: fdisjoint (names rs `|` names r `|` names v) bs.
+  by apply: fdisjointSl; apply/names_fsubsetP; solve_supp.
 by rewrite 2!fdisjointUl dis_rs dis_v namesT fdisjoint0s.
 Qed.
 
@@ -672,20 +650,16 @@ Proof.
 rewrite /updv; case e: getm => [fr|] //=.
 case: ifP=> // x_fr [<-] dis_m dis_v.
 have dis_x : fdisjoint (names x.1) bs.
-  apply: fdisjoint_trans; try exact: dis_m.
+  apply: fdisjointSl; try exact: dis_m.
   apply/fsubsetP=> n n_x.
-  apply/namesmP.
+  apply/namesm_specP.
   by apply:PMFreeNamesKey; eauto.
 have dis_fr : fdisjoint (names fr) bs.
-  apply: fdisjoint_trans; try exact: dis_m.
-  apply/fsubsetP=> /= n n_in; apply/namesmP.
+  apply: fdisjointSl; try exact: dis_m.
+  apply/fsubsetP=> /= n n_in; apply/namesm_specP.
   by apply: PMFreeNamesVal; eauto.
-suffices: fdisjoint (names m :|: names v :|: names x :|: names fr) bs.
-  apply: fdisjoint_trans.
-  eapply nom_finsuppP.
-  (* FIXME: finsupp cannot solve this by itself *)
-  move=> ??; eapply setm_eqvar.
-  eapply nomR_nominalJ. finsupp. finsupp. finsupp.
+suffices: fdisjoint (names m `|` names v `|` names x `|` names fr) bs.
+  by apply: fdisjointSl; apply/names_fsubsetP; solve_supp.
 rewrite fdisjointUl dis_fr fdisjointUl namespE namesT fsetU0 dis_x.
 by rewrite fdisjointUl dis_v dis_m.
 Qed.
@@ -697,10 +671,9 @@ Lemma free_fun_disjoint m b m' bs :
   fdisjoint (names m') bs.
 Proof.
 move=> dis_m dis_b e; rewrite -[names m']/(names (Some m')) -e.
-have ?: fsubset (names (free_fun m b)) (names m :|: names b).
-  (* FIXME: finsupp used to solve this until 8.7, but it can't now... *)
-  eapply nom_finsuppP=> ??; eapply free_fun_eqvar; finsupp.
-apply: fdisjoint_trans; first by eauto.
+have ?: fsubset (names (free_fun m b)) (names m `|` names b).
+  by apply/names_fsubsetP; solve_supp.
+apply: fdisjointSl; first by eauto.
 by rewrite fdisjointUl /= dis_m.
 Qed.
 
@@ -726,6 +699,11 @@ Ltac solve_frame_ok_disjoint :=
   | _ : free_fun _ _ = Some ?m |-
     is_true (fdisjoint (names ?m) _) =>
     apply: free_fun_disjoint; try eassumption
+  | DIS : is_true (fdisjoint (names (VPtr ?p)) ?bs) |-
+    is_true (fdisjoint (names (VPtr (?p.1, _))) ?bs) =>
+    by move: DIS; rewrite !names_valueE
+  | |- is_true (fdisjoint (names (VData _)) _) =>
+    by rewrite names_valueE fdisjoint0s
   | |- is_true (fdisjoint _ _) => exact: fdisjoint0s
   | _ => done
   end.
@@ -740,7 +718,7 @@ Ltac solve_frame_ok_simpl :=
     case/and3P: H => [dism disrs disp];
     exists fperm_one; rewrite rename1; split;
     [rewrite /add_mem /=; s_econstructor solve [eauto with separation]|
-     rewrite 2!fdisjointUl /= -andbA; apply/and3P;
+     rewrite names_state 2!fdisjointUl /= -andbA; apply/and3P;
      split; repeat solve_frame_ok_disjoint]
   end.
 
@@ -761,23 +739,23 @@ rewrite /malloc_fun=> get_sz [eb em''] upd get_ra; subst b m''.
 case/and3P=> [dism disr disp]; exists (fperm2 (fresh old) (fresh new)).
 rewrite rename_valueE /= renamenE fperm2D; first last.
 - apply/eqP=> e; move: (freshP new); rewrite -e; move/negP; apply.
-  by rewrite /new; apply/in_blocks; econstructor; eauto.
+  by rewrite /new; apply/(in_blocks _ s'); econstructor; eauto.
 - apply/eqP=> e; move: (freshP old); rewrite -e; move/negP; apply.
-  by rewrite /new; apply/in_blocks; econstructor; eauto.
-rewrite setm_eqvar renamenE fperm2L renamesE.
+  by rewrite /old; apply/(in_blocks _ s); econstructor; eauto.
+rewrite rename_setm renamenE fperm2L renamesE.
 rewrite (@eq_in_map _ _ _ id _).1; last by move=> x /nseqP [-> ?] //.
 rewrite map_id namesNNE; first last.
 - apply: contra (freshP new); move: (fresh _)=> b.
   rewrite /new /s' names_state /= => hin.
-  rewrite 2!in_fsetU -orbA; apply/orP; left; apply/namesmP.
-  move: (fdisjointP _ _ dism _ hin)=> nin.
-  case/namesmP: hin=> [b' fr hb' /namesnP e|b' fr hb' hb].
+  rewrite 2!in_fsetU -orbA; apply/orP; left; apply/namesm_specP.
+  move: (fdisjointP dism _ hin)=> nin.
+  case/namesm_specP: hin=> [b' fr hb' /namesnP e|b' fr hb' hb].
     subst b'; apply/(@PMFreeNamesKey _ _ _ _ b fr); try by apply/namesnP.
     by rewrite unionmE -mem_domm (negbTE nin).
   have b'_in: b' \in names m'.
-    by apply/namesmP/(@PMFreeNamesKey _ _ _ _ b' fr)=> //; apply/namesnP.
+    by apply/namesm_specP/(@PMFreeNamesKey _ _ _ _ b' fr)=> //; apply/namesnP.
   apply/(@PMFreeNamesVal _ _ _ _ b' fr)=> //.
-  move: (fdisjointP _ _ dism b' b'_in)=> nin'.
+  move: (fdisjointP dism b' b'_in)=> nin'.
   by rewrite unionmE -mem_domm (negbTE nin').
 - apply: contra (freshP old); move: (fresh _)=> bs.
   by rewrite /old /s names_state /= => hin; rewrite 2!in_fsetU hin.
@@ -794,68 +772,62 @@ move=> upd'; split.
   rewrite -mem_domm; suff -> : fresh new \in domm m = false by [].
   apply: contraNF (freshP new); move: (fresh _)=> b /dommP [fr Hfr].
   rewrite /new /s' names_state /= 2!in_fsetU -orbA; apply/orP; left.
-  apply/namesmP/(@PMFreeNamesKey _ _ _ _ b fr); first by rewrite unionmE Hfr.
+  apply/namesm_specP/(@PMFreeNamesKey _ _ _ _ b fr); first by rewrite unionmE Hfr.
   by apply/namesnP.
-rewrite rename_stateE /= (updm_set upd) !setm_eqvar renamenE fperm2L.
+rewrite rename_stateE /= (updm_set upd) !rename_setm renamenE fperm2L.
 rewrite renameT renamesE map_nseq /= 2!rename_valueE /= renamenE fperm2L.
 set pm := fperm2 _ _.
-have sub_m'_m: fsubset (domm m') (names m').
-  by apply: fsubsetU; apply/orP; left; rewrite namesfsnE fsubsetxx.
-have dis_pm : fdisjoint (names s) (supp pm).
-  rewrite names_state fdisjointC /pm /old /s /s' /=.
-  apply: fdisjoint_trans.
-  apply: fsubset_supp_fperm2.
-  rewrite !fdisjointUl fdisjointC fdisjoints1; apply/andP; split.
-    exact: freshP.
-  rewrite fdisjointC fdisjoints1 fdisjoint0s andbT.
+have sub_m'_m: fsubset (domm m') (names m') by exact: namesm_domm.
+have dis_mm' : fdisjoint (domm m) (domm m').
+  by rewrite fdisjoint_sym; apply: fdisjointSl; eauto.
+have dis_pm : fdisjoint (names s) (finsupp pm).
+  rewrite fdisjoint_sym; apply: fdisjointSl (fsubset_finsupp_fperm2 _ _) _.
+  apply/fdisjointP=> y /fset2P [] ->; first exact: freshP.
   apply: contra (freshP new); move: (fresh new); apply/fsubsetP.
-  rewrite /new /s' names_state /= 2!fsetU0; apply: fsetSU.
-  rewrite namesm_union_disjoint; first exact: fsubsetUr.
-  rewrite fdisjointC; apply: fdisjoint_trans; eauto.
+  rewrite /new /s /s' !names_state /=; apply: fsetSU; apply: fsetSU.
+  by rewrite namesm_union_disjoint // fsubsetUr.
 have dis_new : fdisjoint (names (fresh new)) (domm m).
-  rewrite namesnE fdisjointC fdisjoints1.
+  rewrite namesnE fdisjoint_sym fdisjoints1.
   apply: contra (freshP new); move: (fresh new); apply/fsubsetP.
-  rewrite /new /s' names_state /= fsetU0 namesm_union_disjoint.
-    apply: fsubsetU; apply/orP; left.
-    apply: fsubsetU; apply/orP; left.
-    by apply: fsubsetU; apply/orP; left; rewrite namesfsnE fsubsetxx.
-  rewrite fdisjointC; apply: fdisjoint_trans; eauto.
+  apply: fsubset_trans (namesm_domm m) _.
+  rewrite /new /s' names_state /= namesm_union_disjoint //.
+  do 3![apply: (fsubset_trans _ (fsubsetUl _ _))].
+  exact: fsubset_refl.
 have -> : rename pm m' = m'.
   apply: renameJ.
-  rewrite fdisjointC.
-  apply: fdisjoint_trans; try eassumption.
-  by rewrite /s names_state /= fsetU0 fsubsetUl.
-have dis_rs: fdisjoint (names rs) (supp pm).
-  apply: fdisjoint_trans; try eassumption.
-  by rewrite /s names_state /= fsetU0 fsubsetUr.
+  rewrite fdisjoint_sym.
+  apply: fdisjointSl; try eassumption.
+  rewrite /s names_state /=.
+  by apply: (fsubset_trans _ (fsubsetUl _ _)); exact: fsubsetUl.
+have dis_rs: fdisjoint (names rs) (finsupp pm).
+  apply: fdisjointSl; try eassumption.
+  rewrite /s names_state /=.
+  by apply: (fsubset_trans _ (fsubsetUl _ _)); exact: fsubsetUr.
 have -> : rename pm rs = rs.
   apply: renameJ.
-  by rewrite fdisjointC.
+  by rewrite fdisjoint_sym.
 have -> : rename pm (VPtr (bpc, opc)) = VPtr (bpc, opc).
   apply: renameJ.
-  rewrite fdisjointC.
+  rewrite fdisjoint_sym.
   by solve_frame_ok_disjoint.
 rewrite names_state /= 2!fdisjointUl -andbA; apply/and3P; split.
-(* FIXME: The generalizations below should not be needed to prove the set inclusions *)
 - have ?: fsubset (names (setm m' (fresh new) (nseq sz (VData 0%w))))
-                  (names m' :|: names (fresh new) :|: names (@VData mt 0%w)).
-    move: (fresh _) (VData _)=> ??.
-    eapply nom_finsuppP=> ??; eapply setm_eqvar; finsupp.
-  apply: fdisjoint_trans; first by eauto.
-  by rewrite 2!fdisjointUl dism dis_new /= fdisjoint0s.
+                  (names m' `|` names (fresh new) `|` names (@VData mt 0%w)).
+    by apply/names_fsubsetP; solve_supp.
+  apply: fdisjointSl; first by eauto.
+  by rewrite 2!fdisjointUl dism dis_new names_valueE fdisjoint0s.
 - have ?: fsubset (names (setm rs syscall_ret (@VPtr mt (fresh new, 0%w))))
-                  (names rs :|: names syscall_ret :|: names (@VPtr mt (fresh new, 0%w))).
-    move: syscall_ret (VPtr _) => ??.
-    eapply nom_finsuppP=> ??; eapply setm_eqvar; finsupp.
-  apply: fdisjoint_trans; first by eauto.
-  by rewrite 2!fdisjointUl disr fdisjoint0s /= fdisjointUl fdisjoint0s dis_new.
+                  (names rs `|` names syscall_ret `|` names (@VPtr mt (fresh new, 0%w))).
+    by apply/names_fsubsetP; solve_supp.
+  apply: fdisjointSl; first by eauto.
+  by rewrite 2!fdisjointUl disr namesT fdisjoint0s names_valueE /= -namesnE.
 by solve_frame_ok_disjoint.
 (* Free *)
-apply: (@fdisjoint_trans _ _ (names (VPtr ptr))).
-  exact: fsubsetUl.
+apply: (@fdisjointSl _ _ (names (VPtr ptr))).
+  by rewrite names_valueE namesnE fsubset_refl.
 solve_frame_ok_disjoint.
 (* Last *)
-exact: (get_reg_disjoint disrs PTR).
+by move: (get_reg_disjoint disrs PTR); rewrite !names_valueE.
 Qed.
 
 Lemma not_domm_rs rs r p m' :
@@ -864,14 +836,14 @@ Lemma not_domm_rs rs r p m' :
   p.1 \notin domm m'.
 Proof.
 move/fdisjointP=> dis get_r; apply: dis.
-apply/namesmP/@PMFreeNamesVal; try eassumption.
+apply/namesm_specP/@PMFreeNamesVal; try eassumption.
 by rewrite names_valueE in_fset1.
 Qed.
 
 Lemma not_domm_pc p m' :
   fdisjoint (names (VPtr p)) (domm m') ->
   p.1 \notin domm m'.
-Proof. by rewrite names_valueE fdisjointC fdisjoints1. Qed.
+Proof. by rewrite names_valueE fdisjoint_sym fdisjoints1. Qed.
 
 Ltac solve_frame_error_step :=
   match goal with

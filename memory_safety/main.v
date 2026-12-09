@@ -1,6 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool ssrnat eqtype fintype seq ssrint.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word nominal.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 
 Require Import lib.utils lib.word_utils.
 Require Import common.types.
@@ -19,6 +22,7 @@ Require Import memory_safety.refinementAS.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Refinement.
 
@@ -27,7 +31,7 @@ Existing Instance concrete_int_32_ops.
 Existing Instance concrete_int_32_ops_spec.
 
 Definition color_size := 13%nat. (*2^13 colors*)
-Definition color := [ordType of word color_size].
+Definition color := (word color_size : ordType).
 Definition inc_color (c : color) := (c + 1)%w.
 
 (* Encoding scheme
@@ -80,7 +84,7 @@ Definition decode_mtag (ctg : word 30) : option Sym.mem_tag :=
       Some (TagMemory (Name (val c)) cty)
     else None.
 
-Instance enc: encodable mt Sym.ms_tags := {
+#[refine] Instance enc: encodable mt Sym.ms_tags := {
   decode k m := fun (w : mword mt) =>
     let: [hseq ut; w']%w := @wunpack [:: 30; 2] w in
     if w' == 0%w then None
@@ -117,7 +121,7 @@ Inductive refine_state (ast : Abstract.state mt) (cst : Concrete.state mt) : Pro
                refinement_common.refine_state monitor_invariant (@Sym.memsafe_syscalls _ _ _ _) sst cst ->
                refinementAS.refine_state m ast sst ->
                refine_state ast cst.
-Hint Constructors refine_state.
+Hint Constructors refine_state : core.
 
 Hypothesis implementation_correct :
   monitor_code_bwd_correctness monitor_invariant (@Sym.memsafe_syscalls _ _ _ _).

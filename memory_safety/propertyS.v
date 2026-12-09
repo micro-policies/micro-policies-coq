@@ -1,7 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool ssrnat seq eqtype fintype.
 From extructures Require Import ord fset fmap fperm.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 
 Require Import lib.utils lib.fmap_utils common.types symbolic.symbolic symbolic.exec.
 Require Import memory_safety.property memory_safety.symbolic memory_safety.abstract.
@@ -11,6 +13,7 @@ Require Import memory_safety.classes memory_safety.executable memory_safety.prop
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section MemorySafety.
 
@@ -23,11 +26,11 @@ Variable ops : machine_ops mt.
 Variable sr : syscall_regs mt.
 Variable addrs : memory_syscall_addrs mt.
 
-Local Notation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
-Local Notation sstepf :=
+Local Abbreviation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
+Local Abbreviation sstepf :=
   (@stepf _ ops (Sym.sym_memory_safety mt) (@Sym.memsafe_syscalls _ ops _ addrs)).
-Local Notation astate := (Abstract.state mt).
-Local Notation astepf := (AbstractE.step ops _ addrs).
+Local Abbreviation astate := (Abstract.state mt).
+Local Abbreviation astepf := (AbstractE.step ops _ addrs).
 
 Lemma noninterference sst1 sst1' sst2 sst2' mi1 mi2 ast m1 m2 pm n :
   stepn sstepf n sst1 = Some sst1' ->

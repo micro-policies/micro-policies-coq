@@ -1,9 +1,11 @@
+From HB Require Import structures.
 (* Definition of symbolic rules and tags used for monitor protection,
    along with conversion functions towards concrete integer tags. *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils.
 Require Import common.types concrete.concrete symbolic.symbolic.
@@ -13,6 +15,7 @@ Import Concrete.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Definition masks : Masks :=
   let mk_mask dcm cm :=
@@ -96,11 +99,10 @@ Definition mtag_of_sum t :=
 Lemma sum_of_mtagK : cancel sum_of_mtag mtag_of_sum.
 Proof. by case. Qed.
 
-Definition mtag_eqMixin := CanEqMixin sum_of_mtagK.
-Canonical mtag_eqType := Eval hnf in EqType mtag mtag_eqMixin.
+HB.instance Definition _ := Equality.copy mtag (can_type sum_of_mtagK).
 
 Definition wtag tk : eqType :=
-  if tk == Symbolic.M then [eqType of mtag]%type
+  if tk == Symbolic.M then (mtag : eqType)%type
   else Symbolic.tag_type tty tk.
 
 Definition tag_of_wtag tk : wtag tk -> option (Symbolic.tag_type tty tk) :=
@@ -314,7 +316,7 @@ Proof.
   rewrite -lock.
   case Hpriv: (Symbolic.privileged_op cop) => //=.
   move/ensure_no_entry_inv in ENSURE. subst ts'.
-  move=> E; move: (Symbolic.ivec_eq_inv (Some_inj _ _ E)) DEC => [] {E} E1 E2.
+  move=> E; move: (Symbolic.ivec_eq_inv (Some_inj E)) DEC => [] {E} E1 E2.
   move: Hpriv ti ts; rewrite -{}E1 {}E2 {op tpc'} => Hpriv ti ts.
   move=> /(@pair2_inj _ _ _ _ _) -> /(@pair2_inj _ _ _ _ _) -> {ti' ts''} E.
   by constructor; eauto.

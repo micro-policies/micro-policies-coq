@@ -1,18 +1,20 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 Require Import lib.utils common.types.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section CFI.
 
 Context (mt : machine_types).
 Context {ops : machine_ops mt}.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 
 Class cfi_machine := {
   state : eqType;

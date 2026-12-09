@@ -1,6 +1,7 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils lib.fmap_utils.
 Require Import common.types.
@@ -13,6 +14,7 @@ Require Import cfi.classes.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module RefinementAS.
 
@@ -303,7 +305,6 @@ Hypothesis syscall_preserves_jal_tags :
     Symbolic.sem sc st = Some st' ->
     Sym.jals_tagged (Symbolic.mem st').
 
-Import Vector.VectorNotations.
 
 Lemma refine_registers_upd sreg sreg' areg r v v' :
   refine_registers areg sreg ->
@@ -404,6 +405,7 @@ Proof.
   move/(REF _ _): E => [? ?]; congruence.
 Qed.
 
+Create HintDb invariant_db.
 Hint Resolve Sym.itags_preserved_by_step : invariant_db.
 Hint Resolve Sym.entry_point_tags_preserved_by_step : invariant_db.
 Hint Resolve Sym.valid_jmp_tagged_preserved_by_step : invariant_db.

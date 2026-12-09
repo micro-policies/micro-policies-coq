@@ -1,7 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool eqtype ssrnat seq fintype finset.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils lib.word_utils lib.ssr_set_utils common.types.
 Require Import symbolic.symbolic.
@@ -11,6 +13,7 @@ Require Import compartmentalization.isolate_sets compartmentalization.ranges.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Set Bullet Behavior "Strict Subproofs".
 
@@ -42,8 +45,7 @@ Proof.
   by rewrite !eqxx.
 Qed.
 
-Definition pc_tag_eqMixin := EqMixin pc_tag_eqP.
-Canonical pc_tag_eqType := Eval hnf in EqType _ pc_tag_eqMixin.
+HB.instance Definition _ := hasDecEq.Build (pc_tag mt) pc_tag_eqP.
 
 Definition data_tag_eq (t1 t2 : data_tag mt) : bool :=
   match t1, t2 with
@@ -58,8 +60,7 @@ Proof.
   by rewrite !eqxx.
 Qed.
 
-Definition data_tag_eqMixin := EqMixin data_tag_eqP.
-Canonical data_tag_eqType := Eval hnf in EqType _ data_tag_eqMixin.
+HB.instance Definition _ := hasDecEq.Build (data_tag mt) data_tag_eqP.
 
 End Equality.
 
@@ -70,7 +71,7 @@ Import Exports.
 Module EnhancedDo.
 Export DoNotation.
 
-Notation REG := tt.
+Abbreviation REG := tt.
 
 Notation "'do!' ( X , Y ) <- A ; B" :=
   (obind (fun XY => let '(X,Y) := XY in B) A)
@@ -78,15 +79,15 @@ Notation "'do!' ( X , Y ) <- A ; B" :=
 
 Notation "'do!' X @ L <- A ; B" :=
   (obind (fun XL => let '(X @ L) := XL in B) A)
-  (at level 200, X ident, L ident, A at level 100, B at level 200).
+  (at level 200, X ident, L name, A at level 100, B at level 200).
 
 Notation "'do!' X @ 'PC' F c <- A ; B" :=
   (obind (fun XFc => match XFc with X @ (PC F c) => B | _ => None end) A)
-  (at level 200, X ident, F ident, c ident, A at level 100, B at level 200).
+  (at level 200, X ident, F name, c name, A at level 100, B at level 200).
 
 Notation "'do!' X @ 'DATA' c' I' W' <- A ; B" :=
   (obind (fun XcIW => match XcIW with X @ (DATA c' I' W') => B | _ => None end) A)
-  (at level 200, X ident, c' ident, I' ident, W' ident,
+  (at level 200, X ident, c' name, I' name, W' name,
    A at level 100, B at level 200).
 
 Notation "'do!' X @ 'REG' <- A ; B" :=
@@ -95,11 +96,11 @@ Notation "'do!' X @ 'REG' <- A ; B" :=
 
 Notation "'do!' 'PC' F c <- A ; B" :=
   (obind (fun Fc => match Fc with PC F c => B end) A)
-  (at level 200, F ident, c ident, A at level 100, B at level 200).
+  (at level 200, F name, c name, A at level 100, B at level 200).
 
 Notation "'do!' 'DATA' c' I' W' <- A ; B" :=
   (obind (fun cIW => match cIW with DATA c' I' W' => B end) A)
-  (at level 200, c' ident, I' ident, W' ident, A at level 100, B at level 200).
+  (at level 200, c' name, I' name, W' name, A at level 100, B at level 200).
 
 Notation "'do!' 'REG' <- A ; B" :=
   (obind (fun maybeREG => match maybeREG with REG => B end) A)
@@ -108,7 +109,7 @@ Notation "'do!' 'REG' <- A ; B" :=
 Ltac undo1 hyp var :=
   let def_var := fresh "def_" var in
   match type of hyp with
-    | (do! _ <- ?GET; _) ?= _ =>
+    | (do! x <- ?GET; _) ?= _ =>
       destruct GET as [var|] eqn:def_var
     | (if ?COND then _ else _) ?= _ =>
       destruct COND eqn:var
@@ -118,8 +119,8 @@ Ltac undo1 hyp var :=
 
 Ltac undo2 hyp v1 v2 :=
   let GET := match type of hyp with
-               | (do! (_,_) <- ?GET; _) ?= _ => GET
-               | (do! _ @ _ <- ?GET; _) ?= _ => GET
+               | (do! (x,y) <- ?GET; _) ?= _ => GET
+               | (do! x @ y <- ?GET; _) ?= _ => GET
              end
   in let def_v1_v2 := fresh "def_" v1 "_" v2 in
      destruct GET as [[v1 v2]|] eqn:def_v1_v2;
@@ -141,10 +142,10 @@ Context {mt           : machine_types}
         {cmp_syscalls : compartmentalization_syscall_addrs mt}.
 
 (* I want to use I as a variable. *)
-Local Notation II := Logic.I.
+Local Abbreviation II := Logic.I.
 
-Notation pc_tag := (pc_tag mt).
-Notation data_tag := (data_tag mt).
+Abbreviation pc_tag := (pc_tag mt).
+Abbreviation data_tag := (data_tag mt).
 
 Definition pc_tag_compartment (L : pc_tag) : mword mt :=
   match L with PC _ c => c end.
@@ -162,10 +163,10 @@ Definition data_tag_writers (L : data_tag) : {set mword mt} :=
   match L with DATA _ _ W => W end.
 
 Definition stags := {|
-  Symbolic.pc_tag_type := [eqType of pc_tag];
-  Symbolic.reg_tag_type := [eqType of unit];
-  Symbolic.mem_tag_type := [eqType of data_tag];
-  Symbolic.entry_tag_type := [eqType of data_tag]
+  Symbolic.pc_tag_type := (pc_tag : eqType);
+  Symbolic.reg_tag_type := (unit : eqType);
+  Symbolic.mem_tag_type := (data_tag : eqType);
+  Symbolic.entry_tag_type := (data_tag : eqType)
 |}.
 
 Import Symbolic.
@@ -239,19 +240,18 @@ Proof.
   - by move => [-> -> -> ->].
 Qed.
 
-Definition compartmentalization_internal_eqMixin := EqMixin compartmentalization_internal_eqbP.
-Canonical compartmentalization_internal_eqType := Eval hnf in EqType _ compartmentalization_internal_eqMixin.
+HB.instance Definition _ := hasDecEq.Build compartmentalization_internal compartmentalization_internal_eqbP.
 
 Instance sym_compartmentalization : Symbolic.params := {
   ttypes := stags;
 
   transfer := compartmentalization_handler;
 
-  internal_state := compartmentalization_internal_eqType
+  internal_state := (compartmentalization_internal : eqType)
 }.
 
-Local Notation memory    := (Symbolic.memory mt sym_compartmentalization).
-Local Notation registers := (Symbolic.registers mt sym_compartmentalization).
+Local Abbreviation memory    := (Symbolic.memory mt sym_compartmentalization).
+Local Abbreviation registers := (Symbolic.registers mt sym_compartmentalization).
 
 Definition sget (s : Symbolic.state mt) (p : mword mt)
                 : option data_tag :=
@@ -647,7 +647,7 @@ move: (leqw_mone y); rewrite Ord.leq_eqVlt (introF eqP NEQ) /= => H.
 apply (@Ord.lt_trans _ y); first by [].
 by apply (@leqw_succ _ y monew).
 Qed.
-Hint Resolve succ_trans.
+Hint Resolve succ_trans : core.
 
 Lemma sget_lt_next s p c I W :
   good_internal s ->
@@ -837,7 +837,7 @@ Lemma retag_set_in : forall ok retag ps s s',
     exists c I W, sget s  p ?= DATA c I W /\
                   sget s' p ?= retag p c I W.
 Proof.
-  intros until 0; intros NODUP RETAG p IN.
+  intros *; intros NODUP RETAG p IN.
   eapply retag_set_in_ok in RETAG; eauto.
   repeat invh ex; repeat invh and; repeat eexists; eassumption.
 Qed.
@@ -977,7 +977,7 @@ Lemma retag_set_preserves_bounded_by ok retag ps cnew s s' :
   bounded_by s' (cnew+1)%w.
 Proof.
   move=> Hnot_max Hbounds Hretag Hnew_cid Hnew_targets.
-  have {Hbounds} Hbounds : bounded_by s (cnew+1)%w.
+  have {}Hbounds : bounded_by s (cnew+1)%w.
   { move=> p cid I W /Hbounds {Hbounds} H cid' /H {H}.
     by apply: succ_trans. }
   have Hsucc : (cnew < (cnew + 1)%w)%ord.
@@ -1082,17 +1082,17 @@ Proof.
   split.
   - move: (retag_set_preserves_bounded_by Hnot_max Hbounded Hretag Hnew_cid Hnew_targets).
     rewrite (retag_set_preserves_next_id Hretag) {Hretag}.
-    by case: s' => mem regs pc [id ? ? ?] /= {Hbounded} Hbounded p cid I W /Hbounded.
+    by case: s' => mem regs pc [id ? ? ?] /= {}Hbounded p cid I W /Hbounded.
   - move: (retag_set_preserves_isolated_syscalls
              Hbounded Hisolated Hretag Hsc_cid Hnew_cid) => {Hretag}.
-    case: s' => mem regs pc [id ? ? ?] /= {Hisolated} Hisolated p sc sc_is_sc /= /Hisolated.
+    case: s' => mem regs pc [id ? ? ?] /= {}Hisolated p sc sc_is_sc /= /Hisolated.
     by apply.
 Qed.
 
 End WithClasses.
 
-Notation memory    mt := (Symbolic.memory    mt (@sym_compartmentalization mt)).
-Notation registers mt := (Symbolic.registers mt (@sym_compartmentalization mt)).
+Abbreviation memory    mt := (Symbolic.memory    mt (@sym_compartmentalization mt)).
+Abbreviation registers mt := (Symbolic.registers mt (@sym_compartmentalization mt)).
 
 End Sym.
 

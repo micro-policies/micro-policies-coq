@@ -1,6 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool ssrnat eqtype seq fintype finfun.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 From MicroPolicies
 Require Import lib.utils common.types symbolic.symbolic symbolic.exec
 ifc.labels ifc.common.
@@ -8,6 +10,7 @@ ifc.labels ifc.common.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Import DoNotation.
 
@@ -40,16 +43,15 @@ Definition mem_tag_of_option t :=
 Lemma option_of_mem_tagK : cancel option_of_mem_tag mem_tag_of_option.
 Proof. by case. Qed.
 
-Definition mem_tag_eqMixin := CanEqMixin option_of_mem_tagK.
-Canonical mem_tag_eqType := EqType mem_tag mem_tag_eqMixin.
+HB.instance Definition _ := Equality.copy mem_tag (can_type option_of_mem_tagK).
 
 Import Symbolic.
 
 Definition ifc_tags := {|
-  pc_tag_type    := [eqType of L];
-  reg_tag_type   := [eqType of L];
-  mem_tag_type   := mem_tag_eqType;
-  entry_tag_type := unit_eqType
+  pc_tag_type    := (L : eqType);
+  reg_tag_type   := (L : eqType);
+  mem_tag_type   := (mem_tag : eqType);
+  entry_tag_type := (unit : eqType)
 |}.
 
 (** Tag propagation rules. *)
@@ -100,18 +102,17 @@ Definition int_ifc_of_tuple x :=
 Lemma tuple_of_int_ifcK : cancel tuple_of_int_ifc int_ifc_of_tuple.
 Proof. by case. Qed.
 
-Definition int_ifc_eqMixin := CanEqMixin tuple_of_int_ifcK.
-Canonical int_ifc_eqType := Eval hnf in EqType int_ifc int_ifc_eqMixin.
+HB.instance Definition _ := Equality.copy int_ifc (can_type tuple_of_int_ifcK).
 
 Global Instance sym_ifc : params := {
   ttypes := ifc_tags;
 
   transfer := transfer;
 
-  internal_state := int_ifc_eqType
+  internal_state := (int_ifc : eqType)
 }.
 
-Local Notation state := (@Symbolic.state mt sym_ifc).
+Local Abbreviation state := (@Symbolic.state mt sym_ifc).
 
 Implicit Types st : state.
 
@@ -163,15 +164,15 @@ Definition trace n st :=
   let st' := iter n (fun st' => odflt st' (stepf ifc_syscalls st')) st in
   drop (size (outputs (internal st))) (outputs (internal st')).
 
-Local Notation step  := (@Symbolic.step mt mops sym_ifc ifc_syscalls).
-Local Notation ratom := (atom (mword mt) (tag_type ifc_tags R)).
-Local Notation matom := (atom (mword mt) (tag_type ifc_tags M)).
+Local Abbreviation step  := (@Symbolic.step mt mops sym_ifc ifc_syscalls).
+Local Abbreviation ratom := (atom (mword mt) (tag_type ifc_tags R)).
+Local Abbreviation matom := (atom (mword mt) (tag_type ifc_tags M)).
 
-Hint Unfold stepf.
-Hint Unfold next_state_pc.
-Hint Unfold next_state_reg.
-Hint Unfold next_state_reg_and_pc.
-Hint Unfold next_state.
+Hint Unfold stepf : core.
+Hint Unfold next_state_pc : core.
+Hint Unfold next_state_reg : core.
+Hint Unfold next_state_reg_and_pc : core.
+Hint Unfold next_state : core.
 
 Ltac step_event_cat :=
   simpl in *; repeat autounfold;

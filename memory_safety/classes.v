@@ -1,9 +1,11 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 Require Import common.types.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Inductive syscall := Malloc | Free | Size | Base | Eq.
 
@@ -16,9 +18,7 @@ exact: internal_syscall_dec_bl.
 exact: internal_syscall_dec_lb.
 Qed.
 
-Definition syscall_eqMixin := EqMixin syscall_eqP.
-
-Canonical syscall_eqType := Eval hnf in EqType syscall syscall_eqMixin.
+HB.instance Definition _ := hasDecEq.Build syscall syscall_eqP.
 
 Definition syscalls :=
   [:: Malloc; Free; Size; Base; Eq].

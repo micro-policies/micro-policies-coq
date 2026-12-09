@@ -1,7 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool eqtype ssrnat seq choice ssrint.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils common.types.
 
@@ -10,6 +11,7 @@ Import DoNotation.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Concrete.
 
@@ -40,9 +42,7 @@ Proof.
   - move => [-> -> -> -> -> ->]. by rewrite !eqxx.
 Qed.
 
-Definition mvec_eqMixin mt := EqMixin (@mvec_eqbP mt).
-Canonical mvec_eqType mt :=
-  Eval hnf in EqType (mvec mt) (@mvec_eqMixin mt).
+HB.instance Definition _ mt := hasDecEq.Build (mvec mt) (@mvec_eqbP mt).
 
 Section MVecOrdType.
 
@@ -58,10 +58,8 @@ Definition mvec_of_tuple tup : mvec mt :=
 Lemma tuple_of_mvecK : cancel tuple_of_mvec mvec_of_tuple.
 Proof. by case. Qed.
 
-Definition mvec_choiceMixin := CanChoiceMixin tuple_of_mvecK.
-Canonical mvec_choiceType := Eval hnf in ChoiceType (mvec mt) mvec_choiceMixin.
-Definition mvec_ordMixin := CanOrdMixin tuple_of_mvecK.
-Canonical mvec_ordType := Eval hnf in OrdType (mvec mt) mvec_ordMixin.
+HB.instance Definition _ := CanHasChoice tuple_of_mvecK.
+HB.instance Definition _ : hasOrd (mvec mt) := CanHasOrd tuple_of_mvecK.
 
 End MVecOrdType.
 
@@ -82,9 +80,7 @@ Proof.
   - move => [-> ->]. by rewrite !eqxx.
 Qed.
 
-Definition rvec_eqMixin mt := EqMixin (@rvec_eqbP mt).
-Canonical rvec_eqType mt :=
-  Eval hnf in EqType (rvec mt) (rvec_eqMixin mt).
+HB.instance Definition _ mt := hasDecEq.Build (rvec mt) (@rvec_eqbP mt).
 
 Definition rules mt := {fmap mvec mt -> rvec mt}.
 
@@ -174,8 +170,8 @@ Definition cache_lookup (cache : rules)
   do! rv <- getm cache masked_mv;
   Some (copy mv rv (ct mask)).
 
-Local Notation memory := {fmap mword mt -> atom}.
-Local Notation registers := {fmap reg mt -> atom}.
+Local Abbreviation memory := {fmap mword mt -> atom}.
+Local Abbreviation registers := {fmap reg mt -> atom}.
 
 Record state := State {
   mem   : memory;
@@ -405,8 +401,8 @@ End ConcreteSection.
 
 End WithClasses.
 
-Notation memory mt := {fmap mword mt -> atom (mword mt) (mword mt)}.
-Notation registers mt := {fmap reg mt -> atom (mword mt) (mword mt)}.
+Abbreviation memory mt := {fmap mword mt -> atom (mword mt) (mword mt)}.
+Abbreviation registers mt := {fmap reg mt -> atom (mword mt) (mword mt)}.
 
 End Concrete.
 
@@ -429,8 +425,7 @@ Proof.
   - by move => [-> -> -> -> ->].
 Qed.
 
-Definition state_eqMixin mt := EqMixin (@state_eqbP mt).
-Canonical state_eqType mt := EqType (state mt) (@state_eqMixin mt).
+HB.instance Definition _ mt := hasDecEq.Build (state mt) (@state_eqbP mt).
 
 End Exports.
 

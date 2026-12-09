@@ -1,12 +1,14 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 Require Import lib.utils lib.ssr_list_utils common.types.
 Require Import cfi.property cfi.classes.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Abs.
 
@@ -20,12 +22,12 @@ Context {opss : machine_ops_spec ops}.
 
 Open Scope word_scope.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 Local Notation "x .+1" := (x + 1).
 
-Local Notation imemory := {fmap word -> word}.
-Local Notation dmemory := {fmap word -> word}.
-Local Notation registers := {fmap reg mt -> word}.
+Local Abbreviation imemory := {fmap word -> word}.
+Local Abbreviation dmemory := {fmap word -> word}.
+Local Abbreviation registers := {fmap reg mt -> word}.
 
 Record state := State {
   imem : imemory;
@@ -50,9 +52,8 @@ move=> [?????] [?????]; apply/(iffP idP).
 by case; do !move => ->; rewrite /cfi_abs_state_eq !eqxx.
 Qed.
 
-Definition cfi_abs_state_eqMixin := EqMixin cfi_abs_state_eqP.
-Canonical cfi_abs_state_eqType :=
-  Eval hnf in EqType state cfi_abs_state_eqMixin.
+HB.instance Definition cfi_abs_state_hasDecEq :=
+  hasDecEq.Build state cfi_abs_state_eqP.
 
 (* Para-virtualizing system calls, since CFI doesn't have any system
    calls of its own and dealing with them is an interesting problem *)
@@ -187,7 +188,7 @@ Definition stopping (xs : seq state) : Prop :=
   all_attacker xs /\ all_stuck xs.
 
 Program Instance abstract_cfi_machine : cfi_machine := {
-  state := [eqType of state];
+  state := (state : eqType);
   initial s := initial s;
 
   step := step;
@@ -264,7 +265,7 @@ Proof.
       assert (CONT' := step_a_violation IN2).
       rewrite CONT' in CONT.
       apply all_attacker_red in ALLATTACKER.
-      move => /IHtl {IHtl} IHtl; eapply IHtl; eauto.
+      move => /IHtl {}IHtl; eapply IHtl; eauto.
 Qed.
 
 Lemma stuck_trace s s' xs s'' :
@@ -393,12 +394,13 @@ Qed.
 
 End WithClasses.
 
-Notation imemory mt := {fmap mword mt -> mword mt}.
-Notation dmemory mt := {fmap mword mt -> mword mt}.
-Notation registers mt := {fmap reg mt -> mword mt}.
+Abbreviation imemory mt := {fmap mword mt -> mword mt}.
+Abbreviation dmemory mt := {fmap mword mt -> mword mt}.
+Abbreviation registers mt := {fmap reg mt -> mword mt}.
 
 End Abs.
 
 Arguments Abs.State {_} _ _ _ _ _.
 
-Canonical Abs.cfi_abs_state_eqType.
+(* Make the instance of [Abs] available without importing it. *)
+HB.instance Definition _ mt := @Abs.cfi_abs_state_hasDecEq mt.

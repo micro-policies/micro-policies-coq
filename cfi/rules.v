@@ -1,5 +1,6 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat.
-From CoqUtils Require Import hseq.
+From MicroPolicies Require Import lib.hseq.
 
 Require Import lib.utils common.types symbolic.symbolic.
 Require Import cfi.classes.
@@ -9,6 +10,7 @@ Import Symbolic.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section uhandler.
 
@@ -40,15 +42,14 @@ Proof.
 by move=> [w1|] [w2|] /=; apply: (iffP idP) => // [/eqP->|[->]].
 Qed.
 
-Definition cfi_tag_eqMixin := EqMixin cfi_tag_eqP.
-Canonical cfi_tag_eqType := Eval hnf in EqType cfi_tag cfi_tag_eqMixin.
+HB.instance Definition _ := hasDecEq.Build cfi_tag cfi_tag_eqP.
 
 (* XXX: Refine this later to use different types *)
 Definition cfi_tags := {|
-  Symbolic.pc_tag_type := [eqType of cfi_tag];
-  Symbolic.reg_tag_type := [eqType of cfi_tag];
-  Symbolic.mem_tag_type := [eqType of cfi_tag];
-  Symbolic.entry_tag_type := [eqType of cfi_tag]
+  Symbolic.pc_tag_type := (cfi_tag : eqType);
+  Symbolic.reg_tag_type := (cfi_tag : eqType);
+  Symbolic.mem_tag_type := (cfi_tag : eqType);
+  Symbolic.entry_tag_type := (cfi_tag : eqType)
 |}.
 
 Variable cfg : id -> id -> bool.

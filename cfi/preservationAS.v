@@ -1,6 +1,7 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils.
 Require Import common.types.
@@ -16,6 +17,7 @@ Require Import cfi.rules.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Refinement.
 
@@ -148,9 +150,9 @@ Proof.
      by case: tg GET' => [[id|]|] //= _ [<-]; simpl; eauto.
 Qed.
 
-Hint Resolve untag_instr_implies_imem_refinement.
-Hint Resolve untag_data_implies_dmem_refinement.
-Hint Resolve untag_implies_reg_refinement.
+Hint Resolve untag_instr_implies_imem_refinement : core.
+Hint Resolve untag_data_implies_dmem_refinement : core.
+Hint Resolve untag_implies_reg_refinement : core.
 
 Theorem cfg_true_equiv (asi asj : Abs.state mt) ssi ssj :
   RefinementAS.refine_state stable asi ssi ->

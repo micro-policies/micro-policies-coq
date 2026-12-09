@@ -1,6 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq fintype ssrint.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word nominal.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 Require Import lib.utils common.types.
 Require Import symbolic.symbolic memory_safety.classes.
 
@@ -9,6 +12,7 @@ Import Symbolic.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Import DoNotation.
 
@@ -23,7 +27,7 @@ Context `{syscall_regs mt}
 
 Open Scope word_scope.
 
-Local Notation word := (mword mt).
+Local Abbreviation word := (mword mt).
 Local Notation "x .+1" := (addw x onew).
 
 Inductive type :=
@@ -34,12 +38,12 @@ Inductive mem_tag :=
 | TagMemory : name -> type -> mem_tag
 | TagFree.
 
-Local Notation DATA := TypeData.
-Local Notation PTR := TypePointer.
+Local Abbreviation DATA := TypeData.
+Local Abbreviation PTR := TypePointer.
 Notation "M( n , ty )" := (TagMemory n ty) (at level 4).
-Local Notation FREE := TagFree.
-Local Notation matom := (atom word mem_tag).
-Local Notation datom := (atom word type).
+Local Abbreviation FREE := TagFree.
+Local Abbreviation matom := (atom word mem_tag).
+Local Abbreviation datom := (atom word type).
 
 Record block_info := mkBlockInfo {
   block_base : word;
@@ -58,8 +62,8 @@ move=> [x1 x2 x3] [y1 y2 y3] /=; apply: (iffP and3P) => [[]|[<- <- <-]] //=.
 by repeat move/eqP->.
 Qed.
 
-Definition block_info_eqMixin := EqMixin block_info_eqP.
-Canonical block_info_eqType := Eval hnf in EqType block_info block_info_eqMixin.
+HB.instance Definition block_info_hasDecEq :=
+  hasDecEq.Build block_info block_info_eqP.
 
 Definition type_eq t1 t2 :=
   match t1, t2 with
@@ -74,8 +78,7 @@ Proof.
   have [->|/eqP NEQ] := altP (b1 =P b2); constructor; congruence.
 Qed.
 
-Definition type_eqMixin := EqMixin type_eqP.
-Canonical type_eqType := Eval hnf in EqType type type_eqMixin.
+HB.instance Definition type_hasDecEq := hasDecEq.Build type type_eqP.
 
 Definition mem_tag_eq l1 l2 :=
   match l1, l2 with
@@ -91,14 +94,13 @@ Proof.
   constructor; congruence.
 Qed.
 
-Definition mem_tag_eqMixin := EqMixin mem_tag_eqP.
-Canonical mem_tag_eqType := Eval hnf in EqType mem_tag mem_tag_eqMixin.
+HB.instance Definition _ := hasDecEq.Build mem_tag mem_tag_eqP.
 
 Definition ms_tags := {|
-  pc_tag_type := [eqType of type];
-  reg_tag_type := [eqType of type];
-  mem_tag_type := [eqType of mem_tag];
-  entry_tag_type := [eqType of unit]
+  pc_tag_type := (type : eqType);
+  reg_tag_type := (type : eqType);
+  mem_tag_type := (mem_tag : eqType);
+  entry_tag_type := (unit : eqType)
 |}.
 
 Definition rules_normal (op : opcode) (c : name)
@@ -185,7 +187,7 @@ Global Instance sym_memory_safety : params := {
 
   transfer := rules;
 
-  internal_state := [eqType of (name * seq block_info)%type]
+  internal_state := ((name * seq block_info)%type : eqType)
 }.
 
 Fixpoint write_block_rec mem base (v : matom) n : option (Symbolic.memory mt _) :=
@@ -297,21 +299,21 @@ Definition step := step memsafe_syscalls.
 
 End WithClasses.
 
-Canonical block_info_eqType.
 
-Notation memory mt := (Symbolic.memory mt (@sym_memory_safety mt)).
-Notation registers mt := (Symbolic.registers mt (@sym_memory_safety mt)).
+Abbreviation memory mt := (Symbolic.memory mt (@sym_memory_safety mt)).
+Abbreviation registers mt := (Symbolic.registers mt (@sym_memory_safety mt)).
 
 Module Notations.
 
-Notation DATA := TypeData.
-Notation PTR := TypePointer.
+Abbreviation DATA := TypeData.
+Abbreviation PTR := TypePointer.
 Notation "M( n , ty )" := (TagMemory n ty) (at level 4).
-Notation FREE := TagFree.
+Abbreviation FREE := TagFree.
 
 End Notations.
 
 End Sym.
 
-Canonical Sym.type_eqType.
-Canonical Sym.block_info_eqType.
+(* Make the instances of [Sym] available without importing it. *)
+HB.instance Definition _ := Sym.type_hasDecEq.
+HB.instance Definition _ mt := @Sym.block_info_hasDecEq mt.

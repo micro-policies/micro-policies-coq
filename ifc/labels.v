@@ -1,69 +1,29 @@
+From HB Require Import structures.
 From mathcomp
 Require Import ssreflect ssrfun ssrbool ssrnat eqtype choice.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
+Declare Scope label_scope.
 Delimit Scope label_scope with lab.
 
-Module Label.
-
-Section ClassDef.
-
-Record mixin_of T := Mixin {
+(* Join semilattices with top and bottom elements. *)
+HB.mixin Record Choice_isLabel T of Choice T := {
   join : T -> T -> T;
   top  : T;
   bot  : T;
-  _    : commutative join;
-  _    : associative join;
-  _    : idempotent join;
-  _    : left_id bot join;
-  _    : left_zero top join
+  joinC : commutative join;
+  joinA : associative join;
+  joinll : idempotent_op join;
+  joinBl : left_id bot join;
+  joinTl : left_zero top join;
 }.
 
-Record class_of T := Class {base : Choice.class_of T; mixin : mixin_of T}.
-Local Coercion base : class_of >->  Choice.class_of.
-
-Structure type := Pack {sort; _ : class_of sort}.
-Local Coercion sort : type >-> Sortclass.
-Variables (T : Type) (cT : type).
-Definition class := let: Pack _ c as cT' := cT return class_of cT' in c.
-Definition clone c of phant_id class c := @Pack T c.
-Let xT := let: Pack T _ := cT in T.
-Notation xclass := (class : class_of xT).
-
-Definition pack m :=
-  fun b bT & phant_id (Choice.class bT) b => Pack (@Class T b m).
-
-(* Inheritance *)
-Definition eqType := @Equality.Pack cT xclass.
-
-Definition choiceType := @Choice.Pack cT xclass.
-
-End ClassDef.
-
-Module Import Exports.
-Coercion base : class_of >-> Choice.class_of.
-Coercion mixin : class_of >-> mixin_of.
-Coercion sort : type >-> Sortclass.
-Coercion eqType : type >-> Equality.type.
-Canonical eqType.
-Coercion choiceType : type >-> Choice.type.
-Canonical choiceType.
-Notation labType := type.
-Notation labMixin := mixin_of.
-Notation LabMixin := Mixin.
-Notation LabType T m := (@pack T m _ _ id).
-Notation "[ 'labType' 'of' T 'for' cT ]" :=  (@clone T cT _ idfun)
-  (at level 0, format "[ 'labType'  'of'  T  'for'  cT ]") : form_scope.
-Notation "[ 'labType' 'of' T ]" := (@clone T _ _ id)
-  (at level 0, format "[ 'labType'  'of'  T ]") : form_scope.
-End Exports.
-
-End Label.
-
-Export Label.Exports.
+#[short(type="labType")]
+HB.structure Definition Label := {T of Choice T & Choice_isLabel T}.
 
 Section Theory.
 
@@ -73,29 +33,10 @@ Variable L : labType.
 
 Implicit Types (l : L).
 
-Definition join := Label.join (Label.class L).
-Definition top := Label.top (Label.class L).
-Definition bot := Label.bot (Label.class L).
-
 Local Notation "l1 ⊔ l2" :=
   (join l1 l2) (at level 40, left associativity) : label_scope.
-Local Notation "⊤" := top : label_scope.
-Local Notation "⊥" := bot : label_scope.
-
-Lemma joinC : commutative join.
-Proof. by rewrite /join; case: (L)=> [? [? []]]. Qed.
-
-Lemma joinA : associative join.
-Proof. by rewrite /join; case: (L)=> [? [? []]]. Qed.
-
-Lemma joinll : idempotent join.
-Proof. by rewrite /join; case: (L)=> [? [? []]]. Qed.
-
-Lemma joinBl : left_id ⊥ join.
-Proof. by rewrite /bot /join; case: (L)=> [? [? []]]. Qed.
-
-Lemma joinTl : left_zero ⊤ join.
-Proof. by rewrite /top /join; case: (L)=> [? [? []]]. Qed.
+Local Notation "⊤" := (@top L) : label_scope.
+Local Notation "⊥" := (@bot L) : label_scope.
 
 Lemma joinlB : right_id ⊥ join.
 Proof. by move=> l; rewrite joinC joinBl. Qed.
@@ -141,7 +82,7 @@ End Theory.
 
 Notation "l1 ⊔ l2" :=
   (join l1 l2) (at level 40, left associativity) : label_scope.
-Notation "⊤" := (top _) : label_scope.
-Notation "⊥" := (bot _) : label_scope.
+Notation "⊤" := top : label_scope.
+Notation "⊥" := bot : label_scope.
 Notation "l1 ⊑ l2" :=
   (flows l1 l2) (at level 50, no associativity) : label_scope.

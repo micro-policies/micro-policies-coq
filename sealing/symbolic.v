@@ -1,6 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils common.types.
 Require Import symbolic.symbolic sealing.classes.
@@ -10,6 +12,7 @@ Import Symbolic.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Sym.
 
@@ -52,14 +55,13 @@ Proof.
 by move=> [|k1|k1] [|k2|k2] /=; apply: (iffP idP) => // [/eqP->|[->]].
 Qed.
 
-Definition stag_eqMixin := EqMixin stag_eqP.
-Canonical stag_eqType := Eval hnf in EqType stag stag_eqMixin.
+HB.instance Definition _ := hasDecEq.Build stag stag_eqP.
 
 Definition stags := {|
-  pc_tag_type := [eqType of unit];
-  reg_tag_type := [eqType of stag];
-  mem_tag_type := [eqType of stag];
-  entry_tag_type := [eqType of unit]
+  pc_tag_type := (unit : eqType);
+  reg_tag_type := (stag : eqType);
+  mem_tag_type := (stag : eqType);
+  entry_tag_type := (unit : eqType)
 |}.
 
 Section WithHSeqs.
@@ -153,7 +155,7 @@ End WithClasses.
    and I expect that to use any of Arthur's results we'll need
    to give this kind of details *)
 
-Notation memory mt := (Symbolic.memory mt sym_sealing).
-Notation registers mt := (Symbolic.registers mt sym_sealing).
+Abbreviation memory mt := (Symbolic.memory mt sym_sealing).
+Abbreviation registers mt := (Symbolic.registers mt sym_sealing).
 
 End Sym.

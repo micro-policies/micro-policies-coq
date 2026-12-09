@@ -1,8 +1,9 @@
+From HB Require Import structures.
 (* Specializing protected monitor for symbolic machine to 32 bits *)
 
 From mathcomp Require Import ssrnat eqtype seq ssrint.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils.
 Require Import common.types common.segment.
@@ -18,6 +19,7 @@ Import Concrete.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section WithClasses.
 

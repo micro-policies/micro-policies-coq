@@ -1,6 +1,7 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils lib.fmap_utils.
 Require Import common.types.
@@ -20,6 +21,7 @@ Require Import symbolic.refinement_common.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Refinement.
 
@@ -284,8 +286,8 @@ Hypothesis mi_preserved_by_equiv :
     Conc.reg_equiv reg reg' ->
     refinement_common.monitor_invariant_statement mi mem' reg' cache int.
 
-Hint Resolve mvec_in_monitor_preserved_by_equiv.
-Hint Resolve wf_entry_points_preserved_by_equiv.
+Hint Resolve mvec_in_monitor_preserved_by_equiv : core.
+Hint Resolve wf_entry_points_preserved_by_equiv : core.
 
 Lemma backwards_simulation_attacker_aux sst cst cst' :
   refine_state_no_inv sst cst ->
@@ -878,10 +880,10 @@ Proof.
   (*the case where one user step was in the trace contradicts*)
   destruct REF as [[REF | CONTRA] ?].
   - have [cmvec CMVEC] := step_build_cmvec STEP.
-    case DEC: (rules.decode_ivec _ (Concrete.mem cst) cmvec) => [ivec|].
+    case DEC: (rules.decode_ivec (rules.encodable_of_fencodable e) (Concrete.mem cst) cmvec) => [ivec|].
       by rewrite (refine_ivec_inv REF CMVEC DEC) in UMVEC.
     destruct REF. subst.
-    have := @handler_correct_disallowed_case mt ops sp _ mi
+    have := @handler_correct_disallowed_case mt ops sp (rules.encodable_of_fencodable e) mi
                                              stable mcc _
                                              cmvec _ _ (Concrete.pc cst) _ cst''
                                              rs_minv _ (in_user_in_monitor USER'').

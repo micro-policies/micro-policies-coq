@@ -1,6 +1,7 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils lib.fmap_utils.
 Require Import common.types.
@@ -16,6 +17,7 @@ Require Import symbolic.refinement_common.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Conc.
 Section ConcreteSection.
@@ -177,7 +179,7 @@ Definition stopping (ss : seq (Concrete.state mt)) : Prop :=
     all in_monitor monitor).
 
 Program Instance concrete_cfi_machine : cfi_machine := {
-  state := [eqType of Concrete.state mt];
+  state := (Concrete.state mt : eqType);
   initial s := cinitial s;
 
   step s1 s2 := Concrete.step ops masks s1 s2;

@@ -1,6 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils.
 Require Import common.types.
@@ -13,10 +15,11 @@ Require Import symbolic.rules.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
-Hint Constructors restricted_exec.
-Hint Unfold exec.
-Hint Resolve restricted_exec_trans.
+Hint Constructors restricted_exec : core.
+Hint Unfold exec : core.
+Hint Resolve restricted_exec_trans : core.
 
 Section Refinement.
 
@@ -52,11 +55,11 @@ Definition refine_registers (areg : Symbolic.registers mt _)
 
 Definition in_monitor (st : Concrete.state mt) :=
   Concrete.is_monitor_tag (Concrete.pct st).
-Hint Unfold in_monitor.
+Hint Unfold in_monitor : core.
 
 Definition in_user st : bool :=
   decode Symbolic.P (Concrete.mem st) (Concrete.pct st).
-Hint Unfold in_user.
+Hint Unfold in_user : core.
 
 Definition cache_correct cache cmem :=
   forall cmvec crvec,
@@ -122,9 +125,9 @@ Record monitor_invariant : Type := {
                                  regs cache int
 }.
 
-Hint Resolve monitor_invariant_upd_mem.
-Hint Resolve monitor_invariant_upd_reg.
-Hint Resolve monitor_invariant_store_mvec.
+Hint Resolve monitor_invariant_upd_mem : core.
+Hint Resolve monitor_invariant_upd_reg : core.
+Hint Resolve monitor_invariant_store_mvec : core.
 
 Variable mi : monitor_invariant.
 
@@ -435,7 +438,7 @@ Definition monitor_exec kst kst' :=
   restricted_exec (Concrete.step _ masks)
                   (fun s => in_monitor s)
                   kst kst'.
-Hint Unfold monitor_exec.
+Hint Unfold monitor_exec : core.
 
 Definition monitor_user_exec kst st : Prop :=
   exec_until (Concrete.step _ masks)
@@ -590,10 +593,10 @@ Proof.
   by rewrite /= => ->; auto.
 Qed.
 
-Hint Unfold Symbolic.next_state.
-Hint Unfold Symbolic.next_state_reg_and_pc.
-Hint Unfold Symbolic.next_state_pc.
-Hint Unfold Symbolic.next_state_reg.
+Hint Unfold Symbolic.next_state : core.
+Hint Unfold Symbolic.next_state_reg_and_pc : core.
+Hint Unfold Symbolic.next_state_pc : core.
+Hint Unfold Symbolic.next_state_reg : core.
 
 Definition user_tags_unchanged cmem cmem' :=
   forall ctg tk stg,

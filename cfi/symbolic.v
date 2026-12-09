@@ -1,6 +1,7 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils lib.fmap_utils.
 Require Import common.types.
@@ -13,6 +14,7 @@ Require Import cfi.classes.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Sym.
 
@@ -33,11 +35,11 @@ Program Instance sym_cfi : Symbolic.params := {
 
   transfer := rules.cfi_handler cfg;
 
-  internal_state := [eqType of unit]
+  internal_state := (unit : eqType)
 }.
 
-Local Notation memory := (Symbolic.memory mt sym_cfi).
-Local Notation registers := (Symbolic.registers mt sym_cfi).
+Local Abbreviation memory := (Symbolic.memory mt sym_cfi).
+Local Abbreviation registers := (Symbolic.registers mt sym_cfi).
 
 Variable table : Symbolic.syscall_table mt.
 
@@ -656,6 +658,7 @@ Proof.
   simpl in H; congruence.
 Qed.
 
+Create HintDb invariant_db.
 Hint Resolve itags_preserved_by_step : invariant_db.
 Hint Resolve itags_preserved_by_step_a : invariant_db.
 Hint Resolve entry_point_tags_preserved_by_step : invariant_db.
@@ -747,7 +750,7 @@ Proof.
 Qed.
 
 Program Instance symbolic_cfi_machine : cfi_machine := {
-  state := [eqType of Symbolic.state mt];
+  state := (Symbolic.state mt : eqType);
   initial s := initial s;
 
   step := Symbolic.step table;
@@ -758,7 +761,6 @@ Program Instance symbolic_cfi_machine : cfi_machine := {
 }.
 
 Import DoNotation.
-Import Vector.VectorNotations.
 
 Definition get_ti sst :=
   match getm (Symbolic.mem sst) (vala (Symbolic.pc sst)) with
@@ -909,7 +911,7 @@ Qed.
 
 End WithClasses.
 
-Notation memory mt ids vj := (Symbolic.memory mt (@sym_cfi mt ids vj)).
-Notation registers mt ids vj := (Symbolic.registers mt (@sym_cfi mt ids vj)).
+Abbreviation memory mt ids vj := (Symbolic.memory mt (@sym_cfi mt ids vj)).
+Abbreviation registers mt ids vj := (Symbolic.registers mt (@sym_cfi mt ids vj)).
 
 End Sym.

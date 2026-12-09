@@ -1,3 +1,4 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool seq eqtype.
 
 Require Import lib.utils.
@@ -5,6 +6,7 @@ Require Import lib.utils.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Events.
 
@@ -31,8 +33,7 @@ move=> [ptr1 reg1|ptr1 reg1] [ptr2 reg2|ptr2 reg2] /=; try by constructor.
 by apply/(equivP andP); split=> [[/eqP -> /eqP ->]|[-> ->]].
 Qed.
 
-Definition event_eqMixin := EqMixin event_eqP.
-Canonical event_eqType := Eval hnf in EqType event event_eqMixin.
+HB.instance Definition _ := hasDecEq.Build event event_eqP.
 
 End Events.
 
@@ -49,9 +50,9 @@ Section FixMachine.
 
 Variable m : memory_safety_machine.
 
-Local Notation pT := (pointer m).
-Local Notation rT := (region m).
-Local Notation event := (event pT rT).
+Local Abbreviation pT := (pointer m).
+Local Abbreviation rT := (region m).
+Local Abbreviation event := (event pT rT).
 
 Implicit Type e : event.
 

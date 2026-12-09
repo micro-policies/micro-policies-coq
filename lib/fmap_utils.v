@@ -1,9 +1,11 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype.
 From extructures Require Import ord fset fmap.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Pointwise.
 
@@ -172,7 +174,7 @@ Lemma filter_domains (f : S -> bool) m m' :
   domm (filterm (fun _ v => f v) m') :> {fset T}.
 Proof.
 move => SAME E; apply/eq_fset=> k; rewrite !mem_domm; do! rewrite filtermE /=.
-case GET: (getm m k) (E k) => [v|] {E} E;
+case GET: (getm m k) (E k) => [v|] {}E;
 case GET': (getm m' k) E => [v'|] E //=.
 by rewrite E; case: (f v').
 Qed.

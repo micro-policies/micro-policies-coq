@@ -1,6 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype seq.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 From MicroPolicies
 Require Import lib.utils lib.fmap_utils common.types symbolic.symbolic
                sealing.classes sealing.symbolic sealing.abstract.
@@ -8,6 +10,7 @@ Require Import lib.utils lib.fmap_utils common.types symbolic.symbolic
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 (* Give up any hope of forward simulation?
    + we could consider a weakened version of forwards simulation
@@ -55,10 +58,10 @@ Section WithFixedKeyMap.
    corresponding symbolic key *)
 Variable km : {fmap name -> Sym.key}.
 
-Local Notation smemory := {fmap mword mt -> Sym.sym_sealing}.
-Local Notation sregisters := {fmap reg mt -> Sym.sym_sealing}.
-Local Notation astate := (@Abs.state mt).
-Local Notation sstate := (@Symbolic.state mt Sym.sym_sealing).
+Local Abbreviation smemory := {fmap mword mt -> Sym.sym_sealing}.
+Local Abbreviation sregisters := {fmap reg mt -> Sym.sym_sealing}.
+Local Abbreviation astate := (@Abs.state mt).
+Local Abbreviation sstate := (@Symbolic.state mt Sym.sym_sealing).
 
 Definition refine_key (ak : name) (sk : Sym.key) : Prop :=
   getm km ak = Some sk.
@@ -196,11 +199,13 @@ case ea: (am x)=> [av|] //=; case es: (sm x)=> [sv|] //=.
 case: av sv ea es=> [w1|k1|w1 k1] [w2 [|k2|k2]] //= ea es.
   move=> ref; rewrite /refine_key filtermE ref Abs.mem_names_state /=.
   suff ->: k1 \in names am by [].
-  by apply/namesmP; eright; eauto; rewrite in_fset1.
+  apply/namesmP; exists x; first by rewrite mem_domm ea.
+  by rewrite ea names_Some Abs.names_valueE in_fsetU in_fset1 eqxx orbT.
 case=> [e ref]; move: es; rewrite -{}e {w2}=> es; split=> //.
 rewrite /refine_key filtermE ref /= Abs.mem_names_state /=.
 suff ->: k1 \in names am by [].
-by apply/namesmP; eright; eauto; rewrite in_fsetU in_fset0 in_fset1 /=.
+apply/namesmP; exists x; first by rewrite mem_domm ea.
+by rewrite ea names_Some Abs.names_valueE in_fsetU in_fset1 eqxx orbT.
 Qed.
 
 Lemma refine_reg_weaken km am ars apc srs :
@@ -212,16 +217,18 @@ case ea: (ars r)=> [av|] //=; case es: (srs r)=> [sv|] //=.
 case: av sv ea es=> [w1|k1|w1 k1] [w2 [|k2|k2]] //= ea es.
   move=> ref; rewrite /refine_key filtermE ref Abs.mem_names_state /=.
   suff ->: k1 \in names ars by rewrite orbT.
-  by apply/namesmP; eright; eauto; rewrite in_fset1.
+  apply/namesmP; exists r; first by rewrite mem_domm ea.
+  by rewrite ea names_Some Abs.names_valueE in_fsetU in_fset1 eqxx orbT.
 move=> [e ref]; move: es; rewrite -{}e {w2}=> es; split=> //.
 rewrite /refine_key filtermE ref /= Abs.mem_names_state /=.
 suff ->: k1 \in names ars by rewrite orbT.
-by apply/namesmP; eright; eauto; apply/fsetUP; right; rewrite in_fset1.
+apply/namesmP; exists r; first by rewrite mem_domm ea.
+by rewrite ea names_Some Abs.names_valueE in_fsetU in_fset1 eqxx orbT.
 Qed.
 
-Hint Resolve keymap_weaken_ok.
-Hint Resolve refine_mem_weaken.
-Hint Resolve refine_reg_weaken.
+Hint Resolve keymap_weaken_ok : core.
+Hint Resolve refine_mem_weaken : core.
+Hint Resolve refine_reg_weaken : core.
 
 Ltac solve_refine_state :=
   match goal with
@@ -434,9 +441,9 @@ Proof.
         have [eq_ak | neq_ak] := altP (ak =P k').
         + subst. apply False_ind; move/negP: ninak; apply.
           rewrite Abs.mem_names_state /=; apply/orP; right; apply/namesmP.
-          eapply (@PMFreeNamesVal _ _ _ _ syscall_ret _).
-            by rewrite (updm_set G1) setmE eqxx; eauto.
-          by apply/namesnP.
+          exists syscall_ret; first by rewrite mem_domm (updm_set G1) setmE eqxx.
+          rewrite (updm_set G1) setmE eqxx names_Some Abs.names_valueE.
+          by rewrite in_fsetU in_fset1 eqxx orbT.
         + by case e: (km ak)=> [sk'|] //=; rewrite (negbTE ninak).
       - (* symbolic keys *)
         move => ak sk /=; rewrite filtermE /km' setmE.

@@ -1,8 +1,9 @@
+From HB Require Import structures.
 (* Executable formulation of concrete machine semantics *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool ssrnat eqtype ssrint.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 Require Import lib.utils common.types concrete.concrete.
 
 Import Concrete. Import DoNotation.
@@ -10,6 +11,7 @@ Import Concrete. Import DoNotation.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Masks.
 

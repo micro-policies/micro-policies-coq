@@ -1,7 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool ssrnat eqtype seq choice fintype finfun.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 From MicroPolicies Require Import
   lib.utils lib.fmap_utils common.types symbolic.symbolic symbolic.exec
   ifc.labels ifc.common ifc.symbolic ifc.abstract ifc.noninterference ifc.refinementSA.
@@ -9,6 +11,7 @@ From MicroPolicies Require Import
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Noninterference.
 
@@ -20,17 +23,17 @@ Variable mops : machine_ops mt.
 Context {sregs : syscall_regs mt}.
 Context {addrs : ifc_addrs mt}.
 
-Local Notation word := (mword mt).
-Local Notation d_atom := (atom word L).
+Local Abbreviation word := (mword mt).
+Local Abbreviation d_atom := (atom word L).
 
-Local Notation sstate := (@Symbolic.state mt (sym_ifc L mt)).
-Local Notation sstep :=
+Local Abbreviation sstate := (@Symbolic.state mt (sym_ifc L mt)).
+Local Abbreviation sstep :=
   (@stepf _ _ _ (@ifc_syscalls L mt mops sregs addrs)).
-Local Notation strace :=
+Local Abbreviation strace :=
   (@symbolic.trace _ _ _ sregs addrs).
-Local Notation astate := (ifc.abstract.state L mt).
-Local Notation astep := (@step L mt mops sregs addrs).
-Local Notation atrace :=
+Local Abbreviation astate := (ifc.abstract.state L mt).
+Local Abbreviation astep := (@step L mt mops sregs addrs).
+Local Abbreviation atrace :=
   (@abstract.trace _ _ _ sregs addrs).
 Implicit Types (st : sstate).
 
@@ -56,7 +59,7 @@ Theorem noninterference rs st1 st2 n1 n2 :
                     [seq x <- strace n2 st2 | taga x ⊑ rs].
 Proof.
 move=> ind.
-have {ind} ind:
+have {}ind:
   noninterference.s_indist rs (abs_of_sym mops st1) (abs_of_sym mops st2).
   case: ind => lo_pc e_pc ind_r ind_m int01 int02.
   rewrite /abs_of_sym; apply: SIndistLow=> //=.

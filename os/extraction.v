@@ -1,2 +1,5 @@
-Require Import extraction.extraction os.os.
-Recursive Extraction Library os.
+From MicroPolicies Require Import extraction.extraction os.os.
+
+Set Extraction Output Directory "os/extracted".
+
+Separate Extraction step_compartmentalized.

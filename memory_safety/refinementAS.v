@@ -1,9 +1,11 @@
+From HB Require Import structures.
 Ltac type_of x := type of x.
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq fintype
   ssrint ssralg.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 Require Import lib.utils lib.fmap_utils common.types symbolic.symbolic symbolic.exec.
 Require Import memory_safety.abstract memory_safety.symbolic memory_safety.executable.
 Require Import memory_safety.classes.
@@ -11,13 +13,13 @@ Require Import memory_safety.classes.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 (* Extending the default ssr done tactic with eassumption *)
 Ltac done :=
   trivial; hnf; intros; solve
-   [ do ![solve [trivial | apply: sym_equal; trivial]
+   [ do ![solve [trivial | simple refine (@sym_equal _ _ _ _); trivial]
          | discriminate | contradiction | split | eassumption]
-   | case not_locked_false_eq_true; assumption
    | match goal with H : ~ _ |- _ => solve [case H; trivial] end ].
 
 Section refinement.
@@ -34,11 +36,11 @@ Context {mt : machine_types}
 
 Context `{syscall_regs mt} `{addrs : @memory_syscall_addrs mt}.
 
-Local Notation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
-Local Notation sstepf :=
+Local Abbreviation sstate := (@Symbolic.state mt (Sym.sym_memory_safety mt)).
+Local Abbreviation sstepf :=
   (@stepf _ ops (Sym.sym_memory_safety mt) (@Sym.memsafe_syscalls _ ops _ addrs)).
-Local Notation astate := (Abstract.state mt).
-Local Notation astepf := (AbstractE.step ops _ addrs).
+Local Abbreviation astate := (Abstract.state mt).
+Local Abbreviation astepf := (AbstractE.step ops _ addrs).
 
 Definition meminj := {fmap name -> name * mword mt (* base *)}.
 
@@ -82,7 +84,7 @@ Proof. by []. Qed.
 Lemma leZ_max (w : mword mt) : w < 2 ^ word_size mt.
 Proof. exact: (valP (w : ordinal _)). Qed.
 
-Notation inbounds base size w :=
+Abbreviation inbounds base size w :=
   (base <= w < base + size).
 
 Section memory_injections.
@@ -1011,8 +1013,8 @@ have [/andP [lbbi ubbi]|] := boolP (inbounds _ _ _).
 by move=> _; apply: get_bi'.
 Qed.
 
-Hint Constructors refine_val refine_val.
-Hint Resolve get_mem_memv.
+Hint Constructors refine_val refine_val : core.
+Hint Resolve get_mem_memv : core.
 
 Lemma refine_pc_inv mi col apcb apci pc :
   refine_val mi (Abstract.VPtr (apcb, apci)) pc (PTR col) ->

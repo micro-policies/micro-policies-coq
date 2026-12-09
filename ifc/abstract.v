@@ -1,12 +1,15 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool ssrnat eqtype seq choice fintype finfun.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 From MicroPolicies Require Import lib.utils common.types ifc.labels ifc.common.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Abstract.
 
@@ -18,8 +21,8 @@ Variable mops : machine_ops mt.
 Context {sregs : syscall_regs mt}.
 Context {addrs : ifc_addrs mt}.
 
-Local Notation word := (mword mt).
-Local Notation atom := (atom word L).
+Local Abbreviation word := (mword mt).
+Local Abbreviation atom := (atom word L).
 
 Record state := State {
   mem        : {fmap mword mt -> instr mt + atom};
