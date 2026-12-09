@@ -1,8 +1,8 @@
+From HB Require Import structures.
 Require Import common.types.
-Require Import Coq.Strings.String.
-Require Import Coq.Strings.Ascii.
-Require Import ZArith.
-Require Import NPeano.
+From Stdlib Require Import String.
+From Stdlib Require Import Ascii.
+From Stdlib Require Import ZArith.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 
 Import String.
@@ -10,6 +10,7 @@ Import String.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Open Scope char_scope.
 Open Scope Z_scope.

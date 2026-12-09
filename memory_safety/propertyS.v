@@ -1,7 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool ssrnat seq eqtype fintype.
 From extructures Require Import ord fset fmap fperm.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 
 Require Import lib.utils lib.fmap_utils common.types symbolic.symbolic symbolic.exec.
 Require Import memory_safety.property memory_safety.symbolic memory_safety.abstract.
@@ -11,6 +13,7 @@ Require Import memory_safety.classes memory_safety.executable memory_safety.prop
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section MemorySafety.
 

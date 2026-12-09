@@ -1,9 +1,11 @@
+From HB Require Import structures.
 (* Instantiate the concrete machine with 32-bit integers *)
 
 From mathcomp Require Import
   ssreflect ssrfun ssrbool eqtype ssrnat seq choice fintype ssrint tuple.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils.
 Require Import common.types common.printing.
@@ -12,6 +14,7 @@ Require Import concrete.concrete.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Import DoNotation.
 

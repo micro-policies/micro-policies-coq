@@ -1,12 +1,15 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils common.types.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Import DoNotation.
 
@@ -29,8 +32,7 @@ Definition tag_kind_eq (tk1 tk2 : tag_kind) : bool :=
 Lemma tag_kind_eqP : Equality.axiom tag_kind_eq.
 Proof. by do !case; constructor. Qed.
 
-Definition tag_kind_eqMixin := EqMixin tag_kind_eqP.
-Canonical tag_kind_eqType := Eval hnf in EqType tag_kind tag_kind_eqMixin.
+HB.instance Definition _ := hasDecEq.Build tag_kind tag_kind_eqP.
 End TagKindEq.
 
 Definition inputs (op : opcode) : seq tag_kind :=
@@ -127,7 +129,7 @@ Lemma ivec_eq_inv op op' tpc tpc' ti ti' ts ts'
 Proof. inversion p. by constructor. Qed.
 
 Definition type_of_result (o : option tag_kind) :=
-  odflt [eqType of unit] (option_map tag_type o).
+  odflt (unit : eqType) (option_map tag_type o).
 
 Record ovec (op : opcode) : Type := OVec {
   trpc : tag_type P;
@@ -342,8 +344,7 @@ Proof.
   - by move => [-> -> -> ->].
 Qed.
 
-Definition state_eqMixin mt p := EqMixin (@state_eqbP mt p).
-Canonical state_eqType mt p := Eval hnf in EqType _ (@state_eqMixin mt p).
+HB.instance Definition _ mt p := hasDecEq.Build _ (@state_eqbP mt p).
 
 Export TagKindEq.
 

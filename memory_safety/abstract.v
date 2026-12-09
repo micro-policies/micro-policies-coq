@@ -1,7 +1,10 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool eqtype ssrnat seq choice fintype ssrint.
+From deriving Require Import deriving.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 Require Import lib.utils.
 Require Import common.types memory_safety.classes.
 
@@ -10,6 +13,7 @@ Import DoNotation.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Abstract.
 
@@ -58,20 +62,22 @@ move=> [w1|p1] [w2|p2] /=; try by constructor.
 apply/(iffP eqP); congruence.
 Qed.
 
-Definition value_eqMixin := EqMixin value_eqP.
-Canonical value_eqType := Eval hnf in EqType value value_eqMixin.
-Definition value_choiceMixin := CanChoiceMixin sum_of_valueK.
-Canonical value_choiceType := Eval hnf in ChoiceType value value_choiceMixin.
-Definition value_ordMixin := CanOrdMixin sum_of_valueK.
-Canonical value_ordType := Eval hnf in OrdType value value_ordMixin.
-Definition value_nominalMixin :=
-  BijNominalMixin sum_of_valueK value_of_sumK.
-Canonical value_nominalType :=
-  Eval hnf in NominalType value value_nominalMixin.
+HB.instance Definition value_hasDecEq := hasDecEq.Build value value_eqP.
+HB.instance Definition value_hasChoice := CanHasChoice sum_of_valueK.
+HB.instance Definition value_hasOrd : hasOrd value := CanHasOrd sum_of_valueK.
+Definition value_indDef := [indDef for value_rect].
+Canonical value_indType := IndType value value_indDef.
+Definition value_hasIndDecNominal := [derive hasIndDecNominal for value].
+HB.instance Definition _ := value_hasIndDecNominal.
 
 Lemma names_valueE (v : value) :
   names v = if v is VPtr p then fset1 p.1 else fset0.
-Proof. by case: v=> [w|p] //=; rewrite -[RHS]fsetU0. Qed.
+Proof.
+case: v=> [w|[n w]] /=.
+  by rewrite (_ : names (VData w) = names w `|` fset0)%fset // namesT fsetU0.
+rewrite (_ : names (VPtr (n, w)) = names (n, w) `|` fset0)%fset //.
+by rewrite fsetU0 names_pair namesnE namesT fsetU0.
+Qed.
 
 Definition frame := seq value.
 
@@ -112,16 +118,14 @@ case=> [m1 r1 pc1] [m2 r2 pc2] /=; apply/(iffP and3P) => /=.
 by case; do 3!move=> ->; rewrite !eqxx.
 Qed.
 
-Definition state_eqMixin := EqMixin state_eqP.
-Canonical state_eqType := Eval hnf in EqType state state_eqMixin.
-Definition state_choiceMixin := CanChoiceMixin tuple_of_stateK.
-Canonical state_choiceType := Eval hnf in ChoiceType state state_choiceMixin.
-Definition state_ordMixin := CanOrdMixin tuple_of_stateK.
-Canonical state_ordType := Eval hnf in OrdType state state_ordMixin.
-Definition state_nominalMixin :=
-  BijNominalMixin tuple_of_stateK state_of_tupleK.
-Canonical state_nominalType :=
-  Eval hnf in NominalType state state_nominalMixin.
+HB.instance Definition state_hasDecEq := hasDecEq.Build state state_eqP.
+HB.instance Definition state_hasChoice := CanHasChoice tuple_of_stateK.
+HB.instance Definition state_hasOrd : hasOrd state := CanHasOrd tuple_of_stateK.
+Scheme state_rect := Induction for state Sort Type.
+Definition state_indDef := [indDef for state_rect].
+Canonical state_indType := IndType state state_indDef.
+Definition state_hasIndDecNominal := [derive hasIndDecNominal for state].
+HB.instance Definition _ := state_hasIndDecNominal.
 
 Local Open Scope fset_scope.
 
@@ -133,34 +137,42 @@ CoInductive blocks_spec b s : Prop :=
 | BlocksMem b' ptr fr of mem s b' = Some fr & ptr.1 = b & VPtr ptr \in fr
 | BlocksPc ptr of pc s = VPtr ptr & ptr.1 = b.
 
+Lemma names_stateE s :
+  names s = names (mem s) `|` names (regs s) `|` names (pc s).
+Proof.
+case: s => m rs p /=.
+rewrite (_ : names (State m rs p) =
+             names m `|` (names rs `|` (names p `|` fset0))) //.
+by rewrite fsetU0 fsetUA.
+Qed.
+
 Lemma in_blocks b s : reflect (blocks_spec b s) (b \in blocks s).
 Proof.
-case: s => [m rs p]; apply/(iffP idP).
-  rewrite /blocks 2!in_fsetU /= -!orbA /=; case/or3P.
-  - case/namesmP=>
-      [b' fr m_b' /namesnP ?|
-       b' fr m_b' /namessP [[w|ptr] in_fr]].
-    + by subst b'; apply: BlocksFrame; rewrite /= mem_domm m_b'.
-    + by rewrite in_fset0.
-    rewrite in_fsetU namesT in_fset0 orbF.
-    by move=> /namesnP ?; subst b; eapply BlocksMem; eauto.
-  - case/namesmP=> [//|r [w|ptr] //= rs_r free].
-    eapply BlocksReg; eauto.
-    have {free} := free : b \in (fset1 ptr.1 :|: fset0).
-    by rewrite fsetU0 in_fset1=>/eqP.
-  case: p=> [w|p] //=.
-  move=> free; eapply BlocksPc=> //=; eauto.
-  have {free} := free : b \in (fset1 p.1 :|: fset0).
-  by rewrite fsetU0 in_fset1=>/eqP.
-rewrite /blocks 2!in_fsetU /= -!orbA; case=> [r ptr| |b' ptr fr|ptr] /=.
-- move=> rs_r <- {b}; apply/or3P/Or32/namesmP.
-  by eapply PMFreeNamesVal; eauto; rewrite in_fsetU in_fset1 eqxx.
-- move=> /dommP [fr m_b]; apply/or3P/Or31/namesmP.
-  eapply PMFreeNamesKey; eauto; exact/namesnP.
-- move=> m_b' <- {b} h_ptr; apply/or3P/Or31/namesmP.
-  eapply PMFreeNamesVal; eauto; apply/namessP.
-  by exists (VPtr ptr); eauto; rewrite in_fsetU in_fset1 eqxx.
-by move=> -> {p} ?; subst b; apply/or3P/Or33; rewrite in_fsetU in_fset1 eqxx.
+case: s => [m rs p]; rewrite /blocks names_stateE 2!in_fsetU -orbA /=.
+apply/(iffP or3P).
+- case.
+  + case/namesmP=> b' m_b' /fsetUP [/namesnP ->|].
+      exact: BlocksFrame.
+    case/dommP: m_b' => fr m_b'; rewrite m_b' names_Some.
+    case/namessP=> - [w|ptr] in_fr; rewrite names_valueE ?in_fset0 //.
+    by rewrite in_fset1 => /eqP ->; eapply BlocksMem; eauto.
+  + case/namesmP=> r _ /fsetUP [|]; first by rewrite namesT in_fset0.
+    case rs_r: (rs r) => [[w|ptr]|];
+      rewrite ?names_None ?names_Some ?names_valueE ?in_fset0 //.
+    by rewrite in_fset1 => /eqP ->; eapply BlocksReg; eauto.
+  + rewrite names_valueE; case: p => [w|ptr]; first by rewrite in_fset0.
+    by rewrite in_fset1 => /eqP ->; eapply BlocksPc; eauto.
+- case=> [r ptr| |b' ptr fr|ptr] /=.
+  + move=> rs_r <-; apply: Or32; apply/namesmP.
+    exists r; first by rewrite mem_domm rs_r.
+    by rewrite rs_r names_Some names_valueE in_fsetU in_fset1 eqxx orbT.
+  + move=> b_m; apply: Or31; apply/namesmP; exists b => //.
+    by rewrite in_fsetU namesnE in_fset1 eqxx.
+  + move=> m_b' <- in_fr; apply: Or31; apply/namesmP.
+    exists b'; first by rewrite mem_domm m_b'.
+    rewrite m_b' names_Some in_fsetU; apply/orP; right; apply/namessP.
+    by exists (VPtr ptr) => //; rewrite names_valueE in_fset1 eqxx.
+  + by move=> -> <-; apply: Or33; rewrite names_valueE in_fset1 eqxx.
 Qed.
 
 Implicit Type reg : registers.
@@ -371,9 +383,12 @@ End WithClasses.
 
 End Abstract.
 
-Canonical Abstract.value_eqType.
-Canonical Abstract.value_ordType.
-Canonical Abstract.value_nominalType.
-Canonical Abstract.state_eqType.
-Canonical Abstract.state_ordType.
-Canonical Abstract.state_nominalType.
+(* Make the instances of [Abstract] available without importing it. *)
+HB.instance Definition _ mt := @Abstract.value_hasDecEq mt.
+HB.instance Definition _ mt := @Abstract.value_hasChoice mt.
+HB.instance Definition _ mt := @Abstract.value_hasOrd mt.
+HB.instance Definition _ mt := @Abstract.value_hasIndDecNominal mt.
+HB.instance Definition _ mt := @Abstract.state_hasDecEq mt.
+HB.instance Definition _ mt := @Abstract.state_hasChoice mt.
+HB.instance Definition _ mt := @Abstract.state_hasOrd mt.
+HB.instance Definition _ mt := @Abstract.state_hasIndDecNominal mt.

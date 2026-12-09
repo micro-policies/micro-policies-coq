@@ -1,9 +1,10 @@
+From HB Require Import structures.
 (* Fault handler implementation for concrete realization of symbolic machine *)
 
 From mathcomp Require Import
   ssreflect ssrfun ssrbool ssrnat eqtype seq choice fintype tuple ssrint.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils.
 Require Import common.types.
@@ -15,6 +16,7 @@ Require Import symbolic.symbolic.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section fault_handler.
 

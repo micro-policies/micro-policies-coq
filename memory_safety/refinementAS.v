@@ -1,9 +1,11 @@
+From HB Require Import structures.
 Ltac type_of x := type of x.
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq fintype
   ssrint ssralg.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 Require Import lib.utils lib.fmap_utils common.types symbolic.symbolic symbolic.exec.
 Require Import memory_safety.abstract memory_safety.symbolic memory_safety.executable.
 Require Import memory_safety.classes.
@@ -11,13 +13,13 @@ Require Import memory_safety.classes.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 (* Extending the default ssr done tactic with eassumption *)
 Ltac done :=
   trivial; hnf; intros; solve
-   [ do ![solve [trivial | apply: sym_equal; trivial]
+   [ do ![solve [trivial | simple refine (@sym_equal _ _ _ _); trivial]
          | discriminate | contradiction | split | eassumption]
-   | case not_locked_false_eq_true; assumption
    | match goal with H : ~ _ |- _ => solve [case H; trivial] end ].
 
 Section refinement.

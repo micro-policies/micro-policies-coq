@@ -1,6 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrbool ssrfun ssrnat eqtype seq fintype ssrint.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils.
 Require Import common.types.
@@ -20,6 +22,7 @@ Require Import cfi.refinementAS.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module CFIInstances.
 
@@ -32,7 +35,7 @@ Definition mt := concrete_int_32_mt.
 Instance ops : machine_ops mt := concrete_int_32_ops.
 
 Definition id_size := word 28.
-Definition id := [eqType of id_size].
+Definition id := (id_size : eqType).
 Definition bound := 2 ^ 28.
 
 Definition word_to_id (w : mword mt) : option id_size :=
@@ -56,7 +59,7 @@ have [hb|] // := boolP (_ < 2 ^ 28).
 by rewrite [in X in Some X](lock as_word) /= -lock as_wordK // valwK.
 Qed.
 
-Instance ids : cfi_id mt := {
+#[refine] Instance ids : cfi_id mt := {
  id := id;
  word_to_id := word_to_id;
  id_to_word := id_to_word
@@ -100,19 +103,20 @@ Lemma decode_cfi_tagK : ocancel decode_cfi_tag encode_cfi_tag.
 Proof.
 move=> w; rewrite /decode_cfi_tag.
 case E: (wunpack _) => [k [t []]]; move: E.
+(* Avoid [simpl], which would compute with the 28-bit word literals. *)
 have [{t}->|] := altP (t =P _).
-  have [{k}->|hk] //= := altP (k =P _).
-  by move=> <-; rewrite wunpackK.
+  have [{k}->|hk] := altP (k =P _); last by [].
+  by move=> E; cbn [oapp encode_cfi_tag]; rewrite -E wunpackK.
 have [{t}-> _|] := altP (t =P 1%w).
-  have [{k}->|hk] //= := altP (k =P _).
-  by move=> <-; rewrite wunpackK.
-have [{t}-> _ _|] //= := altP (t =P as_word 2).
-by move=> <-; rewrite wunpackK.
+  have [{k}->|hk] := altP (k =P _); last by [].
+  by move=> E; cbn [oapp encode_cfi_tag]; rewrite -E wunpackK.
+have [{t}-> _ _|] := altP (t =P as_word 2); last by [].
+by move=> E; cbn [oapp encode_cfi_tag]; rewrite -E wunpackK.
 Qed.
 
 Import DoNotation.
 
-Instance encodable_tag : encodable mt cfi_tags := {
+#[refine] Instance encodable_tag : encodable mt cfi_tags := {
   decode k m := fun (w : mword mt) =>
     let: [hseq ut; w'] := @wunpack [:: 30; 2] w in
     if w' == 0%w then None

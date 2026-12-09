@@ -1,6 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype choice seq.
+From deriving Require Import deriving.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 Require Import lib.utils common.types common.segment sealing.classes.
 
 Import DoNotation.
@@ -8,6 +11,7 @@ Import DoNotation.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Abs.
 
@@ -39,8 +43,7 @@ move=> v1 v2; apply/(iffP idP)=> [|<- {v2}].
 by case: v1=> * /=; rewrite !eqxx.
 Qed.
 
-Definition value_eqMixin := EqMixin value_eqP.
-Canonical value_eqType := EqType value value_eqMixin.
+HB.instance Definition value_hasDecEq := hasDecEq.Build value value_eqP.
 
 Definition sum_of_value v :=
   match v with
@@ -62,13 +65,22 @@ Proof. by case. Qed.
 Lemma value_of_sumK : cancel value_of_sum sum_of_value.
 Proof. do 3![case=>//]. Qed.
 
-Definition value_choiceMixin := CanChoiceMixin sum_of_valueK.
-Canonical value_choiceType := Eval hnf in ChoiceType value value_choiceMixin.
-Definition value_ordMixin := CanOrdMixin sum_of_valueK.
-Canonical value_ordType := Eval hnf in OrdType value value_ordMixin.
-Definition value_nominalMixin := BijNominalMixin sum_of_valueK value_of_sumK.
-Canonical value_nominalType :=
-  Eval hnf in NominalType value value_nominalMixin.
+HB.instance Definition value_hasChoice := CanHasChoice sum_of_valueK.
+HB.instance Definition value_hasOrd : hasOrd value := CanHasOrd sum_of_valueK.
+Definition value_indDef := [indDef for value_rect].
+Canonical value_indType := IndType value value_indDef.
+Definition value_hasIndDecNominal := [derive hasIndDecNominal for value].
+HB.instance Definition _ := value_hasIndDecNominal.
+
+Lemma names_valueE v :
+  names v = if v is (VKey k | VSealed _ k) then fset1 k else fset0.
+Proof.
+case: v=> [w|k|w k].
+- by rewrite (_ : names (VData w) = names w `|` fset0)%fset // namesT fsetU0.
+- by rewrite (_ : names (VKey k) = names k `|` fset0)%fset // fsetU0 namesnE.
+rewrite (_ : names (VSealed w k) = names w `|` (names k `|` fset0))%fset //.
+by rewrite namesT fsetU0 fset0U namesnE.
+Qed.
 
 Local Notation memory := {fmap mword mt -> value}.
 Local Notation registers := {fmap reg mt -> value}.
@@ -93,8 +105,7 @@ move=> s1 s2; apply/(iffP idP) => [|<- {s2}].
 by case: s1 => [???]; rewrite /state_eq !eqxx.
 Qed.
 
-Definition state_eqMixin := EqMixin state_eqP.
-Canonical state_eqType := EqType state state_eqMixin.
+HB.instance Definition state_hasDecEq := hasDecEq.Build state state_eqP.
 
 Definition tuple_of_state (s : state) := (mem s, regs s, pc s).
 Definition state_of_tuple s := let: (m, rs, pc) := s in State m rs pc.
@@ -105,18 +116,22 @@ Proof. by case. Qed.
 Lemma state_of_tupleK : cancel state_of_tuple tuple_of_state.
 Proof. by do 2!case. Qed.
 
-Definition state_choiceMixin := CanChoiceMixin tuple_of_stateK.
-Canonical state_choiceType := Eval hnf in ChoiceType state state_choiceMixin.
-Definition state_ordMixin := CanOrdMixin tuple_of_stateK.
-Canonical state_ordType := Eval hnf in OrdType state state_ordMixin.
-Definition state_nominalMixin :=
-  BijNominalMixin tuple_of_stateK state_of_tupleK.
-Canonical state_nominalType :=
-  Eval hnf in NominalType state state_nominalMixin.
+HB.instance Definition state_hasChoice := CanHasChoice tuple_of_stateK.
+HB.instance Definition state_hasOrd : hasOrd state := CanHasOrd tuple_of_stateK.
+Scheme state_rect := Induction for state Sort Type.
+Definition state_indDef := [indDef for state_rect].
+Canonical state_indType := IndType state state_indDef.
+Definition state_hasIndDecNominal := [derive hasIndDecNominal for state].
+HB.instance Definition _ := state_hasIndDecNominal.
 
 Lemma mem_names_state k (s : state) :
   (k \in names s) = (k \in names (mem s)) || (k \in names (regs s)).
-Proof. by case: s=> [m rs p] /=; rewrite 2!in_fsetU /= in_fset0 orbF. Qed.
+Proof.
+case: s=> [m rs p] /=.
+rewrite (_ : names (State m rs p) =
+             names m `|` (names rs `|` (names p `|` fset0)))%fset //.
+by rewrite (namesT p) !fsetU0; apply: in_fsetU.
+Qed.
 
 Definition syscall_addrs := [:: mkkey_addr; seal_addr; unseal_addr].
 
@@ -331,7 +346,12 @@ Notation registers mt := {fmap reg mt -> @value mt}.
 
 End Abs.
 
-Canonical Abs.value_eqType.
-Canonical Abs.value_nominalType.
-Canonical Abs.state_eqType.
-Canonical Abs.state_nominalType.
+(* Make the instances of [Abs] available without importing it. *)
+HB.instance Definition _ mt := @Abs.value_hasDecEq mt.
+HB.instance Definition _ mt := @Abs.value_hasChoice mt.
+HB.instance Definition _ mt := @Abs.value_hasOrd mt.
+HB.instance Definition _ mt := @Abs.value_hasIndDecNominal mt.
+HB.instance Definition _ mt := @Abs.state_hasDecEq mt.
+HB.instance Definition _ mt := @Abs.state_hasChoice mt.
+HB.instance Definition _ mt := @Abs.state_hasOrd mt.
+HB.instance Definition _ mt := @Abs.state_hasIndDecNominal mt.

@@ -1,8 +1,10 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrbool ssrfun eqtype seq.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Ltac split3 := split; [| split].
 Ltac split4 := split; [| split3].
@@ -29,7 +31,7 @@ Ltac invh f :=
     | [ id: f _ _ _ _ _ _ _ _ _ _ _ _ _ _ |- _ ] => inv id
     end.
 
-Require Coq.Strings.String. Open Scope string_scope.
+From Stdlib Require String. Open Scope string_scope.
 
 Ltac move_to_top x :=
   match reverse goal with

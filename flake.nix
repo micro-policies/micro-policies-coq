@@ -1,77 +1,54 @@
 {
-  description = "Micro-Policies in Coq";
+  description = "Micro-Policies in Rocq";
 
   inputs = {
-    # Coq 8.9 + Mathematical Components 1.9, as required by the README.
-    nixpkgs = {
-      url = "github:NixOS/nixpkgs/nixos-20.03";
-      flake = false;
-    };
-    extructures = {
-      url = "github:arthuraa/extructures/v0.2.0";
-      flake = false;
-    };
-    coq-utils = {
-      url = "github:arthuraa/coq-utils/ce97408b510125c3146d3300ee637b16f37b9379";
-      flake = false;
-    };
+    rocq-nom.url = "github:arthuraa/rocq-nom";
+    # Share rocq-nom's nixpkgs so that both use the same Rocq 9.2 package set.
+    nixpkgs.follows = "rocq-nom/nixpkgs";
   };
 
-  outputs = { self, nixpkgs, extructures, coq-utils }:
+  outputs = { self, nixpkgs, rocq-nom }:
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs { inherit system; config = { }; overlays = [ ]; };
-      coqPackages = pkgs.coqPackages_8_9;
-      inherit (coqPackages) coq;
-      mathcomp = coqPackages.mathcomp_1_9;
-
-      # Build a coq_makefile-based library and install it into user-contrib.
-      mkCoqLib = { pname, version, src, propagatedBuildInputs ? [ ] }:
-        pkgs.stdenv.mkDerivation {
-          name = "coq${coq.coq-version}-${pname}-${version}";
-          inherit src propagatedBuildInputs;
-          buildInputs = [ coq ];
-          enableParallelBuilding = true;
-          configurePhase = ''
-            coq_makefile -f _CoqProject -o Makefile
-          '';
-          installFlags = [ "COQLIB=$(out)/lib/coq/${coq.coq-version}/" ];
-        };
-
-      extructuresPkg = mkCoqLib {
-        pname = "extructures";
-        version = "0.2.0";
-        src = extructures;
-        propagatedBuildInputs = [ mathcomp ];
+      pkgs = import nixpkgs {
+        inherit system;
+        overlays = [ rocq-nom.overlays.default ];
       };
+      rocqPackages = pkgs.rocqPackages;
 
-      coqUtilsPkg = mkCoqLib {
-        pname = "coq-utils";
-        version = "ce97408b";
-        src = coq-utils;
-        propagatedBuildInputs = [ mathcomp extructuresPkg ];
+      rocqDeps = with rocqPackages; [
+        rocq-core
+        stdlib
+        mathcomp-ssreflect
+        mathcomp-fingroup
+        mathcomp-algebra
+        hierarchy-builder
+        deriving
+        extructures
+        rocqPackages.rocq-nom  # not the flake input of the same name
+      ];
+
+      micro-policies = rocqPackages.mkRocqDerivation {
+        pname = "micro-policies";
+        # A path as the version builds from this source tree.
+        version = ./.;
+        propagatedBuildInputs = rocqDeps;
+        # Nothing to install: the build itself checks the proofs.
+        installPhase = ''
+          mkdir -p $out
+          touch $out/built
+        '';
       };
-
-      buildDeps = [ coq mathcomp extructuresPkg coqUtilsPkg ];
     in
     {
-      packages.${system} = {
-        extructures = extructuresPkg;
-        coq-utils = coqUtilsPkg;
-        default = pkgs.stdenv.mkDerivation {
-          name = "micro-policies-coq";
-          src = self;
-          buildInputs = buildDeps;
-          enableParallelBuilding = true;
-          installPhase = ''
-            mkdir -p $out
-            cp -r . $out/
-          '';
-        };
-      };
+      packages.${system}.default = micro-policies;
+
+      checks.${system}.default = micro-policies;
 
       devShells.${system}.default = pkgs.mkShell {
-        buildInputs = buildDeps;
+        inputsFrom = [ micro-policies ];
+        # For compiling the Haskell code extracted from os/ (see os/Makefile).
+        packages = [ pkgs.ghc ];
       };
     };
 }

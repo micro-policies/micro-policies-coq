@@ -1,8 +1,10 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 Require Import lib.utils common.types.
 Set Bullet Behavior "Strict Subproofs".
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Generalizable All Variables.
 
@@ -28,7 +30,6 @@ Definition where_from_eq (S1 S2 : where_from) : bool :=
 Lemma where_from_eqP : Equality.axiom where_from_eq.
 Proof. by move=> [|] [|] /=; apply: (iffP idP). Qed.
 
-Definition where_from_eqMixin := EqMixin where_from_eqP.
-Canonical where_from_eqType := Eval hnf in EqType where_from where_from_eqMixin.
+HB.instance Definition _ := hasDecEq.Build where_from where_from_eqP.
 
 Notation "x ?= y" := (x = Some y) (at level 70, no associativity).

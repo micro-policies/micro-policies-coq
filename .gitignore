@@ -11,4 +11,10 @@ temp
 *.glob
 *.v.d
 *.vo
-Makefile.coq
+RocqMakefile
+RocqMakefile.conf
+.RocqMakefile.d
+*.vos
+*.vok
+result
+*/extracted/

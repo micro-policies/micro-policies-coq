@@ -1,11 +1,14 @@
--arg "-w -parsing"
+-arg "-w -parsing,-redundant-canonical-projection,-notation-overridden,-projection-no-head-constant,-ambiguous-paths"
 -R . MicroPolicies
 
+lib/hseq.v
+lib/word.v
 lib/utils.v
 lib/haskell_notation.v
 lib/ssr_list_utils.v
 lib/ssr_set_utils.v
 lib/fmap_utils.v
+lib/nominal_utils.v
 lib/word_utils.v
 
 common/types.v

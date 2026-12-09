@@ -1,7 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat.
 From extructures Require Import ord.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 Require Import common.types.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section WithClasses.
 

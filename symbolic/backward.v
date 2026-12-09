@@ -1,7 +1,9 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool ssrnat eqtype seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
-Require Import Coq.Strings.String.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
+From Stdlib Require Import String.
 
 Require Import lib.utils.
 Require Import common.types.
@@ -15,6 +17,7 @@ Require Import symbolic.refinement_common.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Hint Constructors restricted_exec.
 Hint Unfold exec.

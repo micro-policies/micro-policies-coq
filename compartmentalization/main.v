@@ -1,6 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype fintype seq ssrint finset.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils lib.fmap_utils.
 Require Import common.types.
@@ -21,6 +23,7 @@ Import DoNotation.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section Refinement.
 
@@ -69,10 +72,14 @@ Proof.
   by rewrite (read_monitor_word_monotonic x' Hget Hnk Hnk') IH.
 Qed.
 
+Lemma bind_congr A B (f g : A -> option B) o1 o2 :
+  f =1 g -> o1 = o2 -> Option.bind f o1 = Option.bind g o2.
+Proof. by move=> fg ->; case: o2. Qed.
+
 Definition read_set (mem : Concrete.memory mt) (addr : mword mt) : option {set mword mt} :=
   do! count <- mem addr;
   if Concrete.is_monitor_tag (taga count) then
-    omap (fun arr => [set x : [finType of mword mt] in arr])
+    omap (fun arr => [set x : (mword mt : finType) in arr])
          (read_monitor_array mem (addr + 1)%w (nat_of_ord (ord_of_word (vala count))))
   else
     None.
@@ -136,7 +143,7 @@ Definition decode_pc_tag (mem : Concrete.memory mt) (tg : mword mt) : option (Sy
     else None
   else None.
 
-Instance encodable_stags : encodable mt (@Sym.stags mt) := {
+#[refine] Instance encodable_stags : encodable mt (@Sym.stags mt) := {
   decode tk :=
     match tk return Concrete.memory mt -> mword mt -> option (wtag (@Sym.stags mt) tk) with
     | Symbolic.R => decode_reg_tag
@@ -152,11 +159,16 @@ Proof.
     case: (wunpack _) => [ut [w' []]].
     case: (w' == 0%w) => //.
     case: (_ || _) => //.
-    rewrite !(read_monitor_word_monotonic _ Hget Hnk Hnk').
-    case: (read_monitor_word _ (as_word (ord_of_word ut) + 1)%w) => [Iaddr|] //=.
-    rewrite -(read_set_monotonic _ Hget Hnk Hnk').
-    case: (read_monitor_word _ (as_word (ord_of_word ut) + as_word 2)%w) => [Waddr|] //=.
-    by rewrite -(read_set_monotonic _ Hget Hnk Hnk').
+    (* Rewriting with [read_monitor_word_monotonic] would make Rocq compare
+       distinct 32-bit addresses by computing in unary, so we go down the
+       chain of binds instead. *)
+    have Ew := read_monitor_word_monotonic y Hget Hnk Hnk'.
+    have Es := read_set_monotonic y Hget Hnk Hnk'.
+    apply: bind_congr; last exact: Ew; move=> cid.
+    apply: bind_congr; last exact: Ew; move=> Iaddr.
+    apply: bind_congr; last exact: esym (Es Iaddr); move=> I.
+    apply: bind_congr; last exact: Ew; move=> Waddr.
+    by apply: bind_congr; last exact: esym (Es Waddr).
   + move=> Hget /decode_data_tag_user_inv Hnk
                 /decode_data_tag_user_inv Hnk' addr'.
     rewrite /decode_pc_tag.

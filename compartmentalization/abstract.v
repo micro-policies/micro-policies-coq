@@ -1,7 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool eqtype ssrnat seq bigop choice fintype finset.
 From extructures Require Import fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 Require Import lib.utils common.types.
 Require Import lib.ssr_list_utils lib.ssr_set_utils.
 Require Import compartmentalization.isolate_sets compartmentalization.common.
@@ -12,6 +13,7 @@ Import DoNotation.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module Abs.
 
@@ -57,9 +59,8 @@ move=> [? ? ?] [? ? ?]; apply: (iffP and3P) => [[]|[<- <- <-]]; try by [].
 by simpl; repeat move/eqP->.
 Qed.
 
-Definition compartment_eqMixin := EqMixin compartment_eqP.
-Canonical compartment_eqType :=
-  Eval hnf in EqType compartment compartment_eqMixin.
+HB.instance Definition compartment_hasDecEq :=
+  hasDecEq.Build compartment compartment_eqP.
 
 Definition prod_of_compartment (c : compartment) : {set value} * {set value} * {set value} :=
   (address_space c, jump_targets c, store_targets c).
@@ -70,12 +71,12 @@ Definition compartment_of_prod (c : {set value} * {set value} * {set value}) : c
 Lemma prod_of_compartmentK : cancel prod_of_compartment compartment_of_prod.
 Proof. by case. Qed.
 
-Definition compartment_choiceMixin := CanChoiceMixin prod_of_compartmentK.
-Canonical compartment_choiceType := Eval hnf in ChoiceType compartment compartment_choiceMixin.
-Definition compartment_countMixin := CanCountMixin prod_of_compartmentK.
-Canonical compartment_countType := Eval hnf in CountType compartment compartment_countMixin.
-Definition compartment_finMixin := CanFinMixin prod_of_compartmentK.
-Canonical compartment_finType := Eval hnf in FinType compartment compartment_finMixin.
+HB.instance Definition compartment_hasChoice : hasChoice compartment :=
+  CanHasChoice prod_of_compartmentK.
+HB.instance Definition compartment_isCountable : isCountable compartment :=
+  CanIsCountable prod_of_compartmentK.
+HB.instance Definition compartment_isFinite : isFinite compartment :=
+  CanIsFinite prod_of_compartmentK.
 
 Definition non_overlapping (C : seq compartment) : bool :=
   [forall c1 in C,
@@ -147,8 +148,8 @@ Definition state_of_tuple s : state :=
 Lemma tuple_of_stateK : cancel tuple_of_state state_of_tuple.
 Proof. by case. Qed.
 
-Definition state_eqMixin := CanEqMixin tuple_of_stateK.
-Canonical state_eqType := Eval hnf in EqType state state_eqMixin.
+HB.instance Definition state_hasDecEq :=
+  Equality.copy state (can_type tuple_of_stateK).
 
 Definition permitted_now_in (C : seq compartment)
                             (sk : where_from)
@@ -815,7 +816,7 @@ Proof.
   (* Now, compute in `isolate_fn'. *)
   let (* Can't get the binder name, so we provide it *)
       DO var := match goal with
-                  | |- is_true match (do! _ <- ?GET;   _) with _ => _ end =>
+                  | |- is_true match (do! x <- ?GET;   _) with _ => _ end =>
                     let def_var := fresh "def_" var in
                     destruct GET as [var|] eqn:def_var
                   | |- is_true match (match ?COND with true => _ | false => None end)
@@ -962,7 +963,7 @@ Proof.
     rewrite /syscalls_present /syscall_table in SP *.
     move/allP in SP. apply/allP.
     move=> sc /SP IN_sc.
-    cbv [funcomp] in *.
+    cbv [comp] in *.
     case ICO: (in_compartment_opt C sc) IN_sc => [c_sc|//] _.
     move: (ICO) => /in_compartment_opt_correct /andP [IN_c_sc IN_sc].
     destruct (c_sc == c) eqn:EQ.
@@ -1080,7 +1081,7 @@ Proof.
     rewrite /syscalls_present /syscall_table /is_true in SP *.
     move/allP in SP.
     apply/allP => sc /SP.
-    cbv [funcomp] in *.
+    cbv [comp] in *.
     simpl; rewrite <-ADDR.
     case ICO: (in_compartment_opt C sc) => [c_sc|//] _.
     move: (ICO) => /in_compartment_opt_correct/andP [IN_c_sc IN_sc].
@@ -1351,7 +1352,7 @@ Proof.
       simpl in *.
     let (* Can't get the binder name, so we provide it *)
         DO var := match type of CALL with
-                    | (do! _ <- ?GET;   _) ?= _ =>
+                    | (do! x <- ?GET;   _) ?= _ =>
                       let def_var := fresh "def_" var in
                       destruct GET as [var|] eqn:def_var
                     | (match ?COND with true => _ | false => None end) ?= _ =>
@@ -1377,7 +1378,7 @@ Proof.
       simpl in CALL.
     let (* Can't get the binder name, so we provide it *)
         DO var := match type of CALL with
-                    | (do! _ <- ?GET;   _) ?= _ =>
+                    | (do! x <- ?GET;   _) ?= _ =>
                       let def_var := fresh "def_" var in
                       destruct GET as [var|] eqn:def_var
                     | (match ?COND with true => _ | false => None end) ?= _ =>
@@ -1400,7 +1401,7 @@ Proof.
       simpl in CALL.
     let (* Can't get the binder name, so we provide it *)
         DO var := match type of CALL with
-                    | (do! _ <- ?GET;   _) ?= _ =>
+                    | (do! x <- ?GET;   _) ?= _ =>
                       let def_var := fresh "def_" var in
                       destruct GET as [var|] eqn:def_var
                     | (match ?COND with true => _ | false => None end) ?= _ =>
@@ -1448,7 +1449,7 @@ Proof.
         discriminate
     end; simpl in *;
       repeat match type of CALL with
-        | (do! _ <- ?GET; _) ?= _ =>
+        | (do! x <- ?GET; _) ?= _ =>
           destruct GET; simpl in CALL; [|discriminate]
         | (if ?COND then _ else _) ?= _ =>
           destruct COND; simpl in CALL; [|discriminate]
@@ -1516,4 +1517,9 @@ End Hints.
 
 End Abs.
 
-Canonical Abs.state_eqType.
+(* Make the instances of [Abs] available without importing it. *)
+HB.instance Definition _ mt := @Abs.compartment_hasDecEq mt.
+HB.instance Definition _ mt := @Abs.compartment_hasChoice mt.
+HB.instance Definition _ mt := @Abs.compartment_isCountable mt.
+HB.instance Definition _ mt := @Abs.compartment_isFinite mt.
+HB.instance Definition _ mt := @Abs.state_hasDecEq mt.

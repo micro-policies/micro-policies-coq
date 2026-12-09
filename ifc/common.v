@@ -1,11 +1,14 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool ssrnat eqtype seq.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import hseq word.
+From MicroPolicies Require Import lib.hseq.
+From MicroPolicies Require Import lib.word.
 From MicroPolicies Require Import lib.utils common.types ifc.labels.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Class ifc_addrs mt := IFCAddrs {
   output_addr : mword mt;
@@ -33,9 +36,7 @@ Definition call_frame_of_tuple cf :=
 Lemma tuple_of_call_frameK : cancel tuple_of_call_frame call_frame_of_tuple.
 Proof. by case. Qed.
 
-Definition call_frame_eqMixin := CanEqMixin tuple_of_call_frameK.
-Canonical call_frame_eqType :=
-  Eval hnf in EqType call_frame call_frame_eqMixin.
+HB.instance Definition _ := Equality.copy call_frame (can_type tuple_of_call_frameK).
 
 End CallFrame.
 

@@ -1,9 +1,11 @@
+From HB Require Import structures.
 (** Executable semantics for abstract memory-safety machine *)
 
 From mathcomp Require Import
   ssreflect ssrfun ssrbool eqtype ssrnat seq choice fintype ssrint.
 From extructures Require Import ord fset fmap fperm.
-From CoqUtils Require Import word nominal.
+From MicroPolicies Require Import lib.word.
+From nominal Require Import nominal.
 Require Import lib.utils.
 Require Import common.types memory_safety.classes memory_safety.abstract.
 
@@ -12,6 +14,7 @@ Import DoNotation.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Module AbstractE.
 
@@ -27,7 +30,7 @@ Variable sr : syscall_regs mt.
 Variable addrs : memory_syscall_addrs mt.
 
 Local Notation state := (state mt).
-Local Notation pointer := [eqType of pointer mt].
+Local Notation pointer := (pointer mt : eqType).
 Local Notation value := (value mt).
 Open Scope word_scope.
 Local Notation "x .+1" := (fst x, snd x + 1).

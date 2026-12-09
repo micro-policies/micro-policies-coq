@@ -1,7 +1,8 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrfun ssrbool eqtype ssrnat seq fintype finset.
 From extructures Require Import ord fset fmap.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Require Import lib.utils lib.fmap_utils common.types.
 Require Import symbolic.symbolic.
@@ -18,6 +19,7 @@ Section RefinementSA.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Import Abs.Notations.
 Import Abs.Hints.
@@ -57,9 +59,6 @@ Notation sstep := Sym.step.
 
 Arguments Sym.sget {_ _} s p : simpl never.
 Arguments Sym.supd {_ _} s p tg : simpl never.
-
-Canonical compartment_eqType :=
-  Eval hnf in EqType (Abs.compartment mt) (Abs.compartment_eqMixin mt).
 
 (* We check the compartment stuff later *)
 Definition refine_pc_b (apc : word) (spc : spcatom) :=
@@ -217,7 +216,7 @@ Proof.
   - move: ID.
     rewrite /get_compartment_id.
     case: pickP => // cid' /eqP Hcid' [E]. subst cid'.
-    move/(mem_imset (omap Sym.data_tag_compartment \o Sym.sget sst)) => /=.
+    move/(imset_f (omap Sym.data_tag_compartment \o Sym.sget sst)) => /=.
     rewrite Hcid' in_set1.
     by rewrite eq_sym.
 
@@ -230,7 +229,7 @@ Proof.
     move: (WDID c' IN').
     rewrite /get_compartment_id.
     case: pickP => // cid' /eqP Hcid' _.
-    move/(mem_imset (omap Sym.data_tag_compartment \o Sym.sget sst)): INp.
+    move/(imset_f (omap Sym.data_tag_compartment \o Sym.sget sst)): INp.
     rewrite Hcid' in_set1 /= GET /=.
     by move/eqP=> ->.
 Qed.
@@ -535,7 +534,7 @@ Proof.
       by rewrite def_sst'.
 Qed.
 
-Lemma in_compartment_update A J Sa J' Sa' AC p c :
+Lemma in_compartment_update A J Sa J' Sa' AC (p : mword mt) c :
   AC ⊢ p ∈ c ->
   exists c', <<A,J,Sa>> :: rem_all <<A,J',Sa'>> AC ⊢ p ∈ c'.
 Proof.
@@ -559,7 +558,7 @@ Proof.
     + by rewrite inE Hin' !orbT.
 Qed.
 
-Lemma in_compartment_update' A J Sa J' Sa' AC p :
+Lemma in_compartment_update' A J Sa J' Sa' AC (p : mword mt) :
   Abs.in_compartment_opt AC p ->
   Abs.in_compartment_opt (<<A,J,Sa>> :: rem_all <<A,J',Sa'>> AC) p.
 Proof.
@@ -736,11 +735,11 @@ Proof.
     + rewrite subUset sub1set in_set (Sym.sget_supd UPD)
               eqxx /= SOURCES2 /= in_setU1 eqxx /=.
       apply/subsetP => p'.
-      rewrite !in_set (Sym.sget_supd UPD).
+      rewrite !in_set ?in_set1 (Sym.sget_supd UPD).
       have [{p'} -> /=|//] := (p' =P p).
       by rewrite SOURCES2 /= in_setU1 eqxx.
     + apply/subsetP => p'.
-      rewrite !in_set (Sym.sget_supd UPD).
+      rewrite !in_set ?in_set1 (Sym.sget_supd UPD).
       by have [{p'} ->|] := (p' =P p).
   - rewrite (WF _ _ c''_in_C ID').
     apply/eqP. rewrite eqEsubset. apply/andP.
@@ -779,11 +778,11 @@ Proof.
     rewrite TARGETS (WF _ _ c_in_C ID).
     apply/eqP. rewrite eqEsubset. apply/andP. split.
     + apply/subsetP => p'.
-      rewrite !in_set (Sym.sget_supd UPD).
+      rewrite !in_set ?in_set1 (Sym.sget_supd UPD).
       have [{p'} -> /=|//] := (p' =P p).
       by rewrite SOURCES2 GET /= SOURCES1 /=.
     + apply/subsetP => p'.
-      rewrite !in_set (Sym.sget_supd UPD).
+      rewrite !in_set ?in_set1 (Sym.sget_supd UPD).
       have [{p'} ->/=|//] := (p' =P p).
       by rewrite SOURCES2 /= GET /= SOURCES1 /=.
   - rewrite (WF _ _ c''_in_C ID').
@@ -958,7 +957,7 @@ Proof.
               -(get_compartment_id_supd_same def_xcIW def_s')
                R_c_sys.
   - exact: (supd_refine_syscall_addrs_b def_s').
-  - have in_range : forall c' : [ordType of mword mt],
+  - have in_range : forall c' : (mword mt : ordType),
                       c' \in (cid' |: I'') :|: W'' ->
                       (c' < Sym.next_id
                               (Symbolic.internal

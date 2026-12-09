@@ -1,7 +1,11 @@
+From HB Require Import structures.
+From Stdlib Require Vector Fin.
+From Stdlib Require Import Lia.
 From mathcomp Require Import
   ssreflect ssrfun eqtype ssrnat ssrbool seq choice fintype ssrint.
 From extructures Require Import ord fmap.
-From CoqUtils Require Import word hseq.
+From MicroPolicies Require Import lib.word.
+From MicroPolicies Require Import lib.hseq.
 Require Import lib.utils lib.word_utils common.types common.segment.
 Require Import concrete.concrete.
 Require Import concrete.int_32.
@@ -16,11 +20,12 @@ Require Import symbolic.fault_handler.
 Require Import sealing.symbolic.
 Require Import sealing.abstract.
 Require Import sealing.refinementSA.
-Require Import Omega.
+From Stdlib Require Import Lia.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Import DoNotation.
 
@@ -75,7 +80,7 @@ Definition monitor_code {X} l : @relocatable_segment mt X w :=
 *)
 
 Instance sk_defs : Sym.sealing_key := {
- key := [ordType of word 28];
+ key := (word 28 : ordType);
  max_key := monew;
  inc_key x := (x + 1)%w;
  ltb_inc sk := @leqw_succ _ sk monew
@@ -122,7 +127,7 @@ Proof.
   by move => H [<-].
 Qed.
 
-Instance encodable_tag : @encodable mt Sym.stags := {|
+#[refine] Instance encodable_tag : @encodable mt Sym.stags := {|
   decode k mem := fun (w : mword mt) =>
     let: [hseq ut; w'] := @wunpack [:: 30; 2] w in
     if w' == 0%w then None
@@ -401,7 +406,7 @@ Definition build_symbolic_sealing_machine
 (* ---------------------------------------------------------------- *)
 (* Abstract machine *)
 
-Definition keytype := [ordType of nat].
+Definition keytype := (nat : ordType).
 
 Definition max_element (l : seq keytype) : keytype :=
  foldr maxn O l.
@@ -419,7 +424,7 @@ Proof.
  move: (MAX _ CONTRA).
  rewrite /addn /addn_rec.
  move/leP => LE.
- omega.
+ lia.
 Qed.
 
 (* Minor: Why do FMaps.get and FMaps.set take their arguments in

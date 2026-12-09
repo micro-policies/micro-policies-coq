@@ -1,11 +1,13 @@
+From HB Require Import structures.
 From mathcomp Require Import
   ssreflect ssrbool ssrfun eqtype ssrnat fintype div ssrint intdiv.
 From extructures Require Import ord.
-From CoqUtils Require Import word.
+From MicroPolicies Require Import lib.word.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 
 Section WordUtils.
 
